@@ -1,5 +1,8 @@
 import asyncio
+import json
+import os
 import re
+import time
 import aiohttp
 
 
@@ -16,21 +19,53 @@ class Telegram:
             self._s = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=40))
         return self._s
 
-    async def send(self, text, chat_id=None):
+    def _show(self, text, markup=None, extra=""):
+        print("\n[TELEGRAM dry-run]" + extra + "\n" + re.sub(r"</?[a-z]+>", "", text))
+        if markup:
+            print("кнопки:", [b.get("text") for row in markup["inline_keyboard"] for b in row])
+        print()
+
+    async def send(self, text, chat_id=None, markup=None):
         chat_id = chat_id or self.chat_id
         if self.dry or not chat_id:
-            print("\n[TELEGRAM dry-run]\n" + re.sub(r"</?[a-z]+>", "", text) + "\n")
-            return
+            return self._show(text, markup)
         s = await self._session()
-        for i in range(0, len(text), 3900):
-            async with s.post(self.base + "/sendMessage", json={
-                    "chat_id": chat_id, "text": text[i:i + 3900],
-                    "parse_mode": "HTML", "disable_web_page_preview": True}) as r:
+        chunks = [text[i:i + 3900] for i in range(0, len(text), 3900)]
+        for n, chunk in enumerate(chunks):
+            body = {"chat_id": chat_id, "text": chunk, "parse_mode": "HTML", "disable_web_page_preview": True}
+            if markup and n == len(chunks) - 1:
+                body["reply_markup"] = markup
+            async with s.post(self.base + "/sendMessage", json=body) as r:
                 if r.status != 200:
                     print("telegram error", r.status, await r.text())
 
-    async def poll(self, handler):
-        """Long polling: принимает команды и передаёт их главному агенту."""
+    async def send_photo(self, png, caption, chat_id=None, markup=None):
+        chat_id = chat_id or self.chat_id
+        if self.dry or not chat_id:
+            os.makedirs("data/charts", exist_ok=True)
+            path = f"data/charts/chart_{int(time.time() * 1000)}.png"
+            open(path, "wb").write(png)
+            return self._show(caption, markup, extra=f" [картинка сохранена: {path}]")
+        s = await self._session()
+        form = aiohttp.FormData()
+        form.add_field("chat_id", str(chat_id))
+        form.add_field("caption", caption[:1024])
+        form.add_field("parse_mode", "HTML")
+        form.add_field("photo", png, filename="signal.png", content_type="image/png")
+        if markup:
+            form.add_field("reply_markup", json.dumps(markup))
+        async with s.post(self.base + "/sendPhoto", data=form) as r:
+            if r.status != 200:
+                print("telegram photo error", r.status, await r.text())
+                raise RuntimeError("sendPhoto failed")
+
+    async def _answer(self, cb_id, text):
+        s = await self._session()
+        async with s.post(self.base + "/answerCallbackQuery", json={"callback_query_id": cb_id, "text": text}):
+            pass
+
+    async def poll(self, handler, on_callback=None):
+        """Long polling: команды, обычные сообщения (число-результат) и нажатия кнопок."""
         if self.dry:
             return
         offset = 0
@@ -41,10 +76,19 @@ class Telegram:
                     data = await r.json()
                 for u in data.get("result", []):
                     offset = u["update_id"] + 1
+                    cq = u.get("callback_query")
+                    if cq:
+                        cid = str((cq.get("message") or {}).get("chat", {}).get("id", ""))
+                        if cid == str(self.chat_id) and on_callback:
+                            reply = await on_callback(cq.get("data", ""))
+                            await self._answer(cq["id"], "Записал")
+                            if reply:
+                                await self.send(reply, cid)
+                        continue
                     m = u.get("message") or {}
                     txt = (m.get("text") or "").strip()
                     cid = str((m.get("chat") or {}).get("id", ""))
-                    if not txt.startswith("/"):
+                    if not txt:
                         continue
                     if not self.chat_id and txt.startswith("/start"):
                         self.chat_id = cid

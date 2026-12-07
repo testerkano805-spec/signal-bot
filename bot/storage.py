@@ -20,7 +20,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
         """)
         for col, typ in (("mode", "TEXT DEFAULT 'swing'"), ("kind", "TEXT DEFAULT 'market'"),
-                         ("expires", "REAL"), ("filled_ts", "REAL")):
+                         ("expires", "REAL"), ("filled_ts", "REAL"), ("check_ts", "REAL"),
+                         ("asked", "INTEGER DEFAULT 0"), ("user_result", "TEXT"), ("user_pnl", "REAL")):
             try:
                 self.db.execute(f"ALTER TABLE signals ADD COLUMN {col} {typ}")
             except sqlite3.OperationalError:
@@ -29,11 +30,11 @@ class Store:
 
     def add_signal(self, s):
         cur = self.db.execute(
-            "INSERT INTO signals(ts,symbol,side,entry,sl,tp,qty,risk_usd,conf,status,mode,kind,expires,filled_ts)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO signals(ts,symbol,side,entry,sl,tp,qty,risk_usd,conf,status,mode,kind,expires,filled_ts,check_ts)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (s.ts, s.symbol, s.side, s.entry, s.sl, s.tp, s.qty, s.risk_usd, s.conf,
              "PENDING" if s.kind == "limit" else "OPEN", s.mode, s.kind, s.expires,
-             None if s.kind == "limit" else s.ts - 1))
+             None if s.kind == "limit" else s.ts - 1, s.check_ts))
         self.db.commit()
         return cur.lastrowid
 
@@ -43,6 +44,31 @@ class Store:
     def close_signal(self, sid, status, r):
         self.db.execute("UPDATE signals SET status=?, closed_ts=?, r=? WHERE id=?", (status, time.time(), r, sid))
         self.db.commit()
+
+    def get_signal(self, sid):
+        return self.db.execute("SELECT * FROM signals WHERE id=?", (sid,)).fetchone()
+
+    def due_checks(self, now, mode):
+        return self.db.execute(
+            "SELECT * FROM signals WHERE asked=0 AND check_ts>0 AND check_ts<=? AND mode=? AND status!='CANCELLED'",
+            (now, mode)).fetchall()
+
+    def mark_asked(self, sid):
+        self.db.execute("UPDATE signals SET asked=1 WHERE id=?", (sid,))
+        self.db.commit()
+
+    def set_user_result(self, sid, res):
+        self.db.execute("UPDATE signals SET user_result=? WHERE id=?", (res, sid))
+        self.db.commit()
+
+    def set_user_pnl(self, sid, pnl):
+        self.db.execute("UPDATE signals SET user_pnl=? WHERE id=?", (pnl, sid))
+        self.db.commit()
+
+    def user_stats(self):
+        rows = self.db.execute("SELECT user_result, COUNT(*), COALESCE(SUM(user_pnl),0) FROM signals "
+                               "WHERE user_result IS NOT NULL GROUP BY user_result").fetchall()
+        return {r[0]: (r[1], r[2]) for r in rows}
 
     def set_filled(self, sid, ft):
         self.db.execute("UPDATE signals SET status='OPEN', filled_ts=? WHERE id=?", (ft, sid))

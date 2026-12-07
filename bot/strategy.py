@@ -142,19 +142,21 @@ def backtest(b, cfg):
             j = end - 1
             r = sd * (b.c[j] - entry) / stop
         r -= 2 * cfg.fee * entry / stop      # комиссии в R
-        trades.append((sd, r))
+        trades.append((sd, r, j - i))
         i = j + 1
     return trades
 
 
 def summarize(trades):
-    rs = np.array([r for _, r in trades], dtype=float)
-    n = len(rs)
+    n = len(trades)
     if n == 0:
-        return {"n": 0, "win": 0.0, "avg_r": 0.0, "pf": 0.0, "dd": 0.0}
+        return {"n": 0, "win": 0.0, "avg_r": 0.0, "pf": 0.0, "dd": 0.0, "hold_med": 0.0, "hold_p80": 0.0}
+    rs = np.array([t[1] for t in trades], dtype=float)
+    hb = np.array([t[2] for t in trades], dtype=float)
     wins = rs[rs > 0].sum()
     loss = -rs[rs < 0].sum()
     pf = min(wins / loss, 9.99) if loss > 0 else 9.99
     eq = np.cumsum(rs)
     dd = float((np.maximum.accumulate(eq) - eq).max())
-    return {"n": n, "win": float((rs > 0).mean() * 100), "avg_r": float(rs.mean()), "pf": float(pf), "dd": dd}
+    return {"n": n, "win": float((rs > 0).mean() * 100), "avg_r": float(rs.mean()), "pf": float(pf), "dd": dd,
+            "hold_med": float(np.median(hb)), "hold_p80": float(np.percentile(hb, 80))}

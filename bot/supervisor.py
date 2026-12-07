@@ -10,6 +10,8 @@ from .agents.scanner import ScannerAgent
 from .agents.analysts import TrendAgent, MomentumAgent, StructureAgent, VolumeAgent, MultiTimeframeAgent, CandleAgent
 from .agents.gates import VolatilityAgent, BTCFilterAgent, RiskAgent, ExposureAgent, EntryAgent
 from .config import TF_SECONDS
+from .chart import render_chart
+from urllib.parse import urlencode
 from .agents.news import NewsAgent
 from .agents.timemachine import TimeMachineAgent
 from .agents.goal import GoalAgent
@@ -31,6 +33,16 @@ class Health:
     last_err: str = ""
     disabled_until: float = 0.0
     vetoes: int = 0
+
+
+def fmt_dur(sec):
+    m = sec / 60
+    if m < 90:
+        return f"{max(5, round(m / 5) * 5):.0f} мин"
+    h = m / 60
+    if h < 36:
+        return (f"{h:.0f}" if h >= 10 else f"{h:.1f}".replace(".0", "")) + " ч"
+    return f"{h / 24:.1f}".replace(".0", "") + " дн"
 
 
 def fmt(p):
@@ -146,7 +158,9 @@ class Supervisor:
                      p["leverage"], p["rr"], conf, [(a.name, v) for a, v in act],
                      [(v.agent, v) for v in gvotes], ctx.stats, ctx.news, ts=time.time(), mode=self.mode,
                      kind=p["kind"], expires=time.time() + cfg.pending_bars * TF_SECONDS.get(cfg.tf, 3600),
-                     now_price=ctx.price)
+                     now_price=ctx.price, chart=ctx.bars[cfg.tf], tf=cfg.tf,
+                     check_ts=time.time() + (min(max(ctx.stats.get("hold_p80", cfg.max_hold), 2), cfg.max_hold)
+                                            + (cfg.pending_bars if p["kind"] == "limit" else 0)) * TF_SECONDS.get(cfg.tf, 3600))
         return sig, "сигнал"
 
     # ---------- цикл ----------
@@ -171,8 +185,8 @@ class Supervisor:
                 break
             if self.account and self.store.open_risk() + s.risk_usd > cfg.max_open_risk / 100 * self.account.equity:
                 break
-            self.store.add_signal(s)
-            await self.tg.send(self.render(s))
+            s.id = self.store.add_signal(s)
+            await self.deliver(s)
             sent += 1
         self.last = {"no": self.cycle_no, "ts": time.time(), "pairs": len(items), "reject": rejects,
                      "sent": sent, "cands": len(sigs), "sec": time.time() - t0}
@@ -180,19 +194,38 @@ class Supervisor:
               f"{time.time() - t0:.1f}с, отказы: {dict(rejects)}")
 
     # ---------- отчёты ----------
-    def render(self, s):
-        side = "🟢 LONG" if s.side == 1 else "🔴 SHORT"
+    def duration_text(self, s):
+        st = s.stats
+        if not st.get("hold_med"):
+            return ""
+        tf_s = TF_SECONDS.get(s.tf, 3600)
+        return (f"⏱ Ожидаемая длительность: ≈ {fmt_dur(st['hold_med'] * tf_s)} "
+                f"(80% таких сделок закрывались за {fmt_dur(st['hold_p80'] * tf_s)})")
+
+    def caption(self, s):
         base = s.symbol[:-4]
+        buy = s.side == 1
+        head = ("⚡ <b>СКАЛЬПИНГ</b>" if s.mode == "scalp" else "📈 <b>СИГНАЛ</b>") + \
+               f" · {'🟢 <b>BUY</b>' if buy else '🔴 <b>SELL</b>'} <b>{s.symbol}</b> · #{s.id}"
         sp = abs(s.entry - s.sl) / s.entry * 100
         tpp = abs(s.tp - s.entry) / s.entry * 100
+        entry = (f"Вход: <code>{fmt(s.entry)}</code> (по рынку)" if s.kind == "market" else
+                 f"Вход: <code>{fmt(s.entry)}</code> — <b>лимитный ордер</b> (сейчас {fmt(s.now_price)}), "
+                 f"отмена, если не исполнится за {self.cfg.pending_bars} свечей")
+        lines = [head, f"Уверенность {s.conf:.0f}%", "", entry,
+                 f"🛑 Стоп-лосс: <code>{fmt(s.sl)}</code> (−{sp:.2f}%)",
+                 f"🎯 Тейк-профит: <code>{fmt(s.tp)}</code> (+{tpp:.2f}%)",
+                 f"R:R {s.rr:.2f} с комиссиями",
+                 f"Лот: <b>{s.qty:.6g} {base}</b> (≈ ${s.notional:,.0f}, плечо {s.leverage:.1f}x) · риск <b>${s.risk_usd:.2f}</b>",
+                 self.duration_text(s)]
+        if s.check_ts:
+            lines.append(f"🔔 Спрошу про результат через ≈ {fmt_dur(s.check_ts - s.ts)}")
+        return "\n".join(x for x in lines if x is not None)
+
+    def details(self, s):
         st = s.stats
         lines = [
-            f"{side} <b>{s.symbol}</b> · {'⚡ скальп' if s.mode == 'scalp' else 'обычный'} · уверенность <b>{s.conf:.0f}%</b>",
-            (f"Вход: по рынку <code>{fmt(s.entry)}</code>" if s.kind == "market" else
-             f"Вход: <b>лимитный ордер</b> <code>{fmt(s.entry)}</code> (сейчас {fmt(s.now_price)}); отмена, если не исполнится за {self.cfg.pending_bars} свечей"),
-            f"Стоп: <code>{fmt(s.sl)}</code> (−{sp:.2f}%)",
-            f"Тейк: <code>{fmt(s.tp)}</code> (+{tpp:.2f}%) · R:R {s.rr:.2f} с комиссиями",
-            f"Лот: <b>{s.qty:.6g} {base}</b> (≈ ${s.notional:,.0f}, плечо {s.leverage:.1f}x) · риск <b>${s.risk_usd:.2f}</b>",
+            f"<b>#{s.id} {s.symbol}: детали анализа</b>",
             f"🕰 Машина времени ({st.get('label', '')}): {st['n']} сделок, винрейт {st['win']:.0f}%, "
             f"ср. {st['avg_r']:+.2f}R, PF {st['pf']:.2f}, макс. просадка {st['dd']:.1f}R",
             f"📰 {s.news or 'нет данных'}",
@@ -200,10 +233,48 @@ class Supervisor:
             "",
             "<b>Голоса:</b> " + " · ".join(f"{n} {v.score:+.2f}" for n, v in s.analyst_votes),
             "<b>Стражи:</b> " + " · ".join(f"{n}: {v.reason}" for n, v in s.gate_votes if not v.skipped),
-            "",
-            "<i>Это сигнал, а не приказ. Бот сам не торгует. Риск потери капитала — ваш.</i>",
         ]
+        if self.cfg.journal_url:
+            lines.append(f"📓 Дневник: {self.journal_link({'id': s.id, 'symbol': s.symbol, 'side': s.side, 'mode': s.mode, 'entry': s.entry, 'sl': s.sl, 'tp': s.tp})}")
+        lines += ["", "<i>Это сигнал, а не приказ. Бот сам не торгует. Риск потери капитала — ваш.</i>"]
         return "\n".join(lines)
+
+    def render(self, s):
+        return self.caption(s) + "\n\n" + self.details(s)
+
+    async def deliver(self, s):
+        """Картинка с уровнями + короткая подпись, затем подробности отдельным сообщением."""
+        try:
+            png = await asyncio.to_thread(render_chart, s)
+            await self.tg.send_photo(png, self.caption(s))
+            await self.tg.send(self.details(s))
+        except Exception as e:
+            print("chart/photo error, шлю текстом:", e)
+            await self.tg.send(self.render(s))
+
+    def journal_link(self, row):
+        g = (lambda k: row[k])
+        params = {"id": g("id"), "symbol": g("symbol"), "side": "BUY" if g("side") == 1 else "SELL",
+                  "mode": g("mode"), "entry": f"{g('entry'):.8g}", "sl": f"{g('sl'):.8g}", "tp": f"{g('tp'):.8g}"}
+        return self.cfg.journal_url.rstrip("/") + "/#" + urlencode(params)
+
+    async def ask_due(self):
+        """Когда время сделки вышло, бот сам спрашивает: как результат?"""
+        for row in self.store.due_checks(time.time(), self.mode):
+            self.store.mark_asked(row["id"])
+            st, r = row["status"], row["r"]
+            auto = {"OPEN": "сделка ещё открыта", "PENDING": "лимитный вход ещё не исполнился",
+                    "TP": f"закрыта по тейку ({(r or 0):+.2f}R)", "SL": f"закрыта по стопу ({(r or 0):+.2f}R)",
+                    "EXPIRED": f"время вышло ({(r or 0):+.2f}R)"}.get(st, st)
+            side = "BUY" if row["side"] == 1 else "SELL"
+            text = (f"⏰ <b>#{row['id']} {row['symbol']} {side}</b>: ожидаемое время сделки прошло.\n"
+                    f"По моему трекеру: {auto}.\n\nКак у тебя результат?")
+            kb = [[{"text": "✅ В плюсе", "callback_data": f"r:{row['id']}:W"},
+                   {"text": "❌ В минусе", "callback_data": f"r:{row['id']}:L"}],
+                  [{"text": "⏭ Не входил", "callback_data": f"r:{row['id']}:S"}]]
+            if self.cfg.journal_url:
+                kb.append([{"text": "📓 Записать в дневник", "url": self.journal_link(row)}])
+            await self.tg.send(text, markup={"inline_keyboard": kb})
 
     def status_text(self):
         L = self.last
@@ -251,10 +322,15 @@ class Supervisor:
 
     def stats_text(self):
         s = self.store.stats()
-        if s["n"] == 0:
+        if s["n"] == 0 and not self.store.user_stats():
             return f"Закрытых сигналов ещё нет. Открыто: {s['open']}."
-        return (f"📊 Живая статистика: закрыто {s['n']}, винрейт {s['win']:.0f}%, "
-                f"итог {s['sum_r']:+.2f}R, открыто {s['open']}")
+        u = self.store.user_stats()
+        mine = ""
+        if u:
+            w, l, sk = u.get("W", (0, 0)), u.get("L", (0, 0)), u.get("S", (0, 0))
+            mine = f"\n🧾 Твои отчёты: плюс {w[0]}, минус {l[0]}, пропущено {sk[0]}, итог {w[1] + l[1]:+.2f}$"
+        return (f"📊 Живая статистика бота: закрыто {s['n']}, винрейт {s['win']:.0f}%, "
+                f"итог {s['sum_r']:+.2f}R, открыто {s['open']}" + mine)
 
     async def handle_command(self, text):
         parts = text.split()
@@ -287,7 +363,7 @@ class Supervisor:
         if cmd in ("/start", "/help"):
             return ("Я — бот-сигналист. Работает команда небольших агентов, главный агент следит за ними.\n"
                     "/status — кто как работает\n/agents — состав команды\n/signals — последние сигналы\n"
-                    "/stats — живая статистика\n/scan — сканировать сейчас\n/pause /resume — пауза\n/account — депозит и цель\n/deposit 1000 · /goal month 5 · /goal day 0.3")
+                    "/stats — живая статистика\n/journal — дневник сделок\n/scan — сканировать сейчас\n/pause /resume — пауза\n/account — депозит и цель\n/deposit 1000 · /goal month 5 · /goal day 0.3")
         if cmd == "/status":
             return self.status_text()
         if cmd == "/agents":
@@ -322,6 +398,7 @@ class Supervisor:
             await asyncio.sleep(120)
             try:
                 await self.track_outcomes()
+                await self.ask_due()
             except Exception as e:
                 print("tracker error:", e)
 

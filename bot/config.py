@@ -51,6 +51,7 @@ class Config:
     db_path: str = "data/bot.db"
     demo: bool = False
     managed: bool = True
+    journal_url: str = ""
     mode: str = "swing"
     vol_min: float = 0.25
     vol_max: float = 6.0
@@ -87,6 +88,7 @@ def load_config(demo=False) -> Config:
         db_path=_e("DB_PATH", d.db_path),
         demo=demo,
         managed=_e("MANAGED", 1) == 1,
+        journal_url=_e("JOURNAL_URL", ""),
         deposit=_e("DEPOSIT", d.deposit),
         goal_type=_e("GOAL_TYPE", d.goal_type),
         goal_pct=_e("GOAL_PCT", d.goal_pct),

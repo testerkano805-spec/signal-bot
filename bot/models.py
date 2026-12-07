@@ -64,3 +64,7 @@ class Signal:
     kind: str = "market"
     expires: float = 0.0
     now_price: float = 0.0
+    id: int = 0
+    check_ts: float = 0.0
+    chart: object = None
+    tf: str = ""

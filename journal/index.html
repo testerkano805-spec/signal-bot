@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дневник сделок</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📓%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#18202e;--mut:#6b7587;--bd:#e2e6ee;--up:#12906f;--dn:#d6453f;--ac:#3b6cf6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f131b;--card:#171c27;--tx:#e6e9f0;--mut:#8b94a6;--bd:#272e3d;--up:#2bc29a;--dn:#ef6a65;--ac:#6f93ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:24px;margin:6px 0 2px}.sub{color:var(--mut);margin:0 0 16px}
+.g{display:grid;gap:12px}.stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.v{font-size:24px;font-weight:700;margin-top:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+h2{font-size:17px;margin:22px 0 10px}
+.f{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:64px;resize:vertical}
+button{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--ac);color:#fff}
+button.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.hint{background:color-mix(in srgb,var(--ac) 12%,transparent);border:1px solid var(--ac);border-radius:10px;padding:8px 12px;margin-bottom:12px;display:none}
+.t{display:grid;gap:12px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}
+.buy{background:var(--up)}.sell{background:var(--dn)}.md{background:var(--mut)}
+.lv{color:var(--mut);font-size:13px;margin:6px 0}
+.sh{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sh img{height:84px;border-radius:8px;border:1px solid var(--bd);cursor:zoom-in}
+#ov{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#ov img{max-width:100%;max-height:100%;border-radius:8px}
+svg{width:100%;height:auto;display:block}.empty{color:var(--mut);text-align:center;padding:26px}
+.x{background:none;color:var(--mut);padding:2px 8px;font-weight:400}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>📓 Дневник сделок</h1>
+  <p class="sub">Записывай результаты сигналов бота: цифры, заметки и скриншоты. Данные хранятся только в твоём браузере.</p>
+
+  <div class="g stats" id="stats"></div>
+
+  <h2>Кривая баланса</h2>
+  <div class="c"><div class="row" style="margin-bottom:8px"><div style="max-width:200px"><label>Стартовый баланс, $</label><input id="start" type="number" step="any" value="1000"></div></div><div id="eq"></div></div>
+
+  <h2>Новая запись</h2>
+  <div class="c">
+    <div class="hint" id="hint"></div>
+    <div class="g f">
+      <div><label>Пара</label><input id="symbol" placeholder="BTCUSDT"></div>
+      <div><label>Сторона</label><select id="side"><option>BUY</option><option>SELL</option></select></div>
+      <div><label>Режим</label><select id="mode"><option value="swing">Обычный сигнал</option><option value="scalp">Скальпинг</option></select></div>
+      <div><label>Вход</label><input id="entry" type="number" step="any"></div>
+      <div><label>Стоп-лосс</label><input id="sl" type="number" step="any"></div>
+      <div><label>Тейк-профит</label><input id="tp" type="number" step="any"></div>
+      <div><label>Цена выхода</label><input id="exit" type="number" step="any"></div>
+      <div><label>Результат, $ (минус для убытка)</label><input id="pnl" type="number" step="any"></div>
+      <div><label>Дата</label><input id="date" type="datetime-local"></div>
+    </div>
+    <div style="margin-top:12px"><label>Заметка</label><textarea id="note" placeholder="Что видел на графике, ошибки, выводы"></textarea></div>
+    <div style="margin-top:12px"><label>Скриншоты (до 4)</label><input id="shots" type="file" accept="image/*" multiple></div>
+    <div class="row" style="margin-top:14px"><button id="save">Сохранить сделку</button><span id="msg" class="sub"></span></div>
+  </div>
+
+  <h2>Сделки</h2>
+  <div class="t" id="list"></div>
+
+  <div class="row" style="margin-top:24px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="s" id="exp">Скачать копию (JSON)</button><button class="s" id="imp">Загрузить копию</button><input id="impf" type="file" accept="application/json" style="display:none"></div>
+    <span class="sub">Копия нужна, если сменишь устройство или очистишь браузер.</span>
+  </div>
+</div>
+<div id="ov"><img alt=""></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(2)+' $';
+let db,trades=[],memStart=1000;
+
+function open(){return new Promise((ok,no)=>{const r=indexedDB.open('journal',1);r.onupgradeneeded=()=>r.result.createObjectStore('trades',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const store=m=>db.transaction('trades',m).objectStore('trades');
+const reqp=q=>new Promise(ok=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});
+const getAll=()=>reqp(store('readonly').getAll());
+const put=t=>reqp(store('readwrite').put(t));
+const del=id=>reqp(store('readwrite').delete(id));
+function lsGet(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+function shrink(file){return new Promise(ok=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c.toDataURL('image/jpeg',.75))};img.onerror=()=>ok(null);img.src=URL.createObjectURL(file)})}
+
+function stats(){
+  const done=trades.filter(t=>typeof t.pnl==='number'),w=done.filter(t=>t.pnl>0),l=done.filter(t=>t.pnl<0);
+  const sum=a=>a.reduce((s,t)=>s+t.pnl,0),tot=sum(done),gp=sum(w),gl=-sum(l);
+  const cards=[['Сделок',done.length],['Винрейт',done.length?Math.round(w.length/done.length*100)+'%':'—'],
+   ['Итог',`<span class="${tot>=0?'up':'dn'}">${done.length?money(tot):'—'}</span>`],
+   ['Профит-фактор',gl>0?(gp/gl).toFixed(2):(gp>0?'∞':'—')],
+   ['Лучшая',w.length?`<span class="up">${money(Math.max(...w.map(t=>t.pnl)))}</span>`:'—'],
+   ['Худшая',l.length?`<span class="dn">${money(Math.min(...l.map(t=>t.pnl)))}</span>`:'—']];
+  $('#stats').innerHTML=cards.map(([k,v])=>`<div class="c"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+}
+
+function equity(){
+  const done=trades.filter(t=>typeof t.pnl==='number').sort((a,b)=>a.date-b.date);
+  const s0=parseFloat($('#start').value)||0;
+  if(!done.length){$('#eq').innerHTML='<div class="empty">Пока нет закрытых сделок. Добавь первую ниже.</div>';return}
+  const pts=[s0];done.forEach(t=>pts.push(pts[pts.length-1]+t.pnl));
+  const W=640,H=190,P=36,mn=Math.min(...pts),mx=Math.max(...pts),r=(mx-mn)||1;
+  const X=i=>P+i*(W-P-10)/Math.max(pts.length-1,1),Y=v=>12+(1-(v-mn)/r)*(H-34);
+  const line=pts.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const up=pts[pts.length-1]>=s0,col=up?'var(--up)':'var(--dn)';
+  $('#eq').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Кривая баланса">
+   <line x1="${P}" x2="${W-10}" y1="${Y(s0)}" y2="${Y(s0)}" stroke="var(--bd)" stroke-dasharray="4 4"/>
+   <polygon points="${X(0)},${H-22} ${line} ${X(pts.length-1)},${H-22}" fill="${col}" opacity=".12"/>
+   <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+   <text x="4" y="${Y(mx)+4}" fill="var(--mut)" font-size="11">${mx.toFixed(0)}</text>
+   <text x="4" y="${Y(mn)+4}" fill="var(--mut)" font-size="11">${mn.toFixed(0)}</text>
+   <text x="${P}" y="${H-5}" fill="var(--mut)" font-size="11">баланс сейчас: ${pts[pts.length-1].toFixed(2)} $</text></svg>`;
+}
+
+function list(){
+  const a=[...trades].sort((x,y)=>y.date-x.date);
+  if(!a.length){$('#list').innerHTML='<div class="c empty">Записей пока нет.</div>';return}
+  $('#list').innerHTML=a.map(t=>{
+    const has=typeof t.pnl==='number',d=new Date(t.date).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+    return `<div class="c"><div class="row"><div><span class="b ${t.side==='BUY'?'buy':'sell'}">${esc(t.side)}</span>
+     <span class="b md">${t.mode==='scalp'?'скальпинг':'сигнал'}</span> <b>${esc(t.symbol)}</b>${t.sig?` <span class="sub">#${esc(t.sig)}</span>`:''}</div>
+     <div><b class="${has?(t.pnl>=0?'up':'dn'):''}">${has?money(t.pnl):'без суммы'}</b> <button class="x" data-del="${t.id}">удалить</button></div></div>
+     <div class="lv">${esc(d)} · вход ${esc(t.entry||'—')} · стоп ${esc(t.sl||'—')} · тейк ${esc(t.tp||'—')} · выход ${esc(t.exit||'—')}</div>
+     ${t.note?`<div>${esc(t.note)}</div>`:''}
+     ${t.shots&&t.shots.length?`<div class="sh">${t.shots.map(s=>`<img src="${s}" alt="скриншот">`).join('')}</div>`:''}</div>`}).join('');
+}
+
+const render=()=>{stats();equity();list()};
+const num=id=>{const v=parseFloat($('#'+id).value);return isNaN(v)?null:v};
+
+function prefill(){
+  const p=new URLSearchParams(location.hash.slice(1));if(!p.get('symbol'))return;
+  $('#symbol').value=p.get('symbol');if(p.get('side'))$('#side').value=p.get('side');if(p.get('mode'))$('#mode').value=p.get('mode');
+  ['entry','sl','tp'].forEach(k=>{if(p.get(k))$('#'+k).value=p.get(k)});
+  const h=$('#hint');h.style.display='block';h.textContent=`Заполнено из сигнала #${p.get('id')||''}: ${p.get('symbol')} ${p.get('side')||''}. Осталось добавить результат и скриншот.`;
+  window.sigId=p.get('id')||'';$('#pnl').scrollIntoView({block:'center'});
+}
+
+async function save(){
+  const sym=$('#symbol').value.trim().toUpperCase();
+  if(!sym){$('#msg').textContent='Укажи пару.';return}
+  const files=[...$('#shots').files].slice(0,4),shots=[];
+  for(const f of files){const s=await shrink(f);if(s)shots.push(s)}
+  const dv=$('#date').value;
+  await put({symbol:sym,side:$('#side').value,mode:$('#mode').value,entry:num('entry'),sl:num('sl'),tp:num('tp'),exit:num('exit'),
+    pnl:num('pnl'),note:$('#note').value.trim(),shots,sig:window.sigId||'',date:dv?new Date(dv).getTime():Date.now()});
+  ['symbol','entry','sl','tp','exit','pnl','note','shots'].forEach(k=>$('#'+k).value='');
+  $('#hint').style.display='none';window.sigId='';try{history.replaceState(null,'',location.pathname)}catch(e){}trades=await getAll();render();
+  $('#msg').textContent='Сохранено ✓';setTimeout(()=>$('#msg').textContent='',2500);
+}
+
+document.addEventListener('click',async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){if(d.dataset.sure){await del(+d.dataset.del);trades=await getAll();render()}else{d.dataset.sure=1;d.textContent='точно удалить?';setTimeout(()=>{d.dataset.sure='';d.textContent='удалить'},3000)}return}
+  if(e.target.matches('.sh img')){$('#ov img').src=e.target.src;$('#ov').style.display='flex'}
+  else if(e.target.closest('#ov'))$('#ov').style.display='none';
+});
+$('#save').onclick=save;
+$('#start').oninput=()=>{lsSet('start',$('#start').value);equity()};
+$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(trades)],{type:'application/json'}));a.download='journal-backup.json';a.click()};
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=async e=>{try{const arr=JSON.parse(await e.target.files[0].text());for(const t of arr){delete t.id;await put(t)}trades=await getAll();render()}catch(x){$('#msg').textContent='Не удалось прочитать файл.'}};
+window.addEventListener('hashchange',prefill);
+
+(async()=>{
+  $('#start').value=lsGet('start','1000');
+  const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());$('#date').value=n.toISOString().slice(0,16);
+  try{db=await open();trades=await getAll()||[]}catch(e){$('#list').innerHTML='<div class="c empty">Браузер не разрешает хранить данные (приватный режим?). Открой страницу в обычном окне.</div>';return}
+  render();prefill();
+})();
+</script>
+</body>
+</html>
