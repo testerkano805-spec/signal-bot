@@ -1,0 +1,8 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    restart: unless-stopped          # сам поднимется после сбоя и перезагрузки сервера
+    volumes:
+      - ./data:/app/data             # депозит, сигналы и статистика переживают перезапуск
+    mem_limit: 700m
