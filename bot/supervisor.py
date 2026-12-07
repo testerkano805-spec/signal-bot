@@ -165,6 +165,9 @@ class Supervisor:
 
     # ---------- цикл ----------
     async def cycle(self):
+        if not self.cfg.demo and not self.tg.dry and not self.tg.chat_id:
+            print(f"[{self.mode}] жду /start от владельца в Telegram, цикл пропущен")
+            return
         t0 = time.time()
         cfg = self.cfg
         self.cycle_no += 1
