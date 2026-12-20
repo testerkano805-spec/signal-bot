@@ -64,3 +64,58 @@ def fetch_btc_usd_consensus(timeframe: str = "1h", limit: int = 250,
     report = compare_sources(series, tolerance_pct=tolerance_pct,
                              now=datetime.now(timezone.utc), min_sources=3)
     return CollectionResult(report, tuple(failures))
+
+def normalize_crypto_symbol(symbol: str) -> str:
+    """Normalize common bot tickers to a CCXT unified symbol without changing quote currency."""
+    raw = symbol.strip().upper().replace("-", "/")
+    if "/" in raw:
+        parts = raw.split("/")
+        if len(parts) != 2 or not all(parts):
+            raise ValueError(f"Invalid crypto symbol: {symbol}")
+        return f"{parts[0]}/{parts[1]}"
+    for quote in ("USDT", "USDC", "BUSD", "USD", "BTC", "ETH"):
+        if raw.endswith(quote) and len(raw) > len(quote):
+            return f"{raw[:-len(quote)]}/{quote}"
+    raise ValueError(f"Cannot infer quote currency for symbol: {symbol}")
+
+def fetch_crypto_consensus(symbol: str, timeframe: str = "1h", limit: int = 300,
+                           tolerance_pct: float = 0.15,
+                           timeout_seconds: int = 40) -> CollectionResult:
+    """Require aligned, closed candles from Binance, Kraken, and Coinbase Exchange."""
+    canonical = normalize_crypto_symbol(symbol)
+    adapters = [
+        (CcxtProvider("binance"), canonical),
+        (CcxtProvider("kraken"), canonical),
+        (CcxtProvider("coinbaseexchange"), canonical),
+    ]
+    series: list[MarketSeries] = []
+    failures: list[FetchFailure] = []
+    try:
+        with ThreadPoolExecutor(max_workers=3, thread_name_prefix="crypto-consensus") as pool:
+            futures = {
+                pool.submit(_fetch_one, adapter, provider_symbol, timeframe, limit):
+                (adapter, getattr(adapter, "name", type(adapter).__name__))
+                for adapter, provider_symbol in adapters
+            }
+            for future in as_completed(futures, timeout=timeout_seconds):
+                _, provider_name = futures[future]
+                try:
+                    series.append(future.result())
+                except Exception as exc:
+                    failures.append(FetchFailure(provider_name, f"{type(exc).__name__}: {exc}"))
+    except TimeoutError:
+        completed = {future for future in futures if future.done()}
+        for future, (_, provider_name) in futures.items():
+            if future not in completed:
+                failures.append(FetchFailure(provider_name, f"Timeout after {timeout_seconds}s"))
+    finally:
+        for adapter, _ in adapters:
+            close = getattr(adapter, "close", None)
+            if close:
+                try:
+                    close()
+                except Exception:
+                    pass
+    report = compare_sources(series, tolerance_pct=tolerance_pct,
+                             now=datetime.now(timezone.utc), min_sources=3)
+    return CollectionResult(report, tuple(failures))
