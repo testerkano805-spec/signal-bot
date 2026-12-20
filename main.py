@@ -22,6 +22,9 @@ async def start_web():
     app = web.Application()
     app.router.add_get("/", ok)
     app.router.add_get("/health", ok)
+    app.router.add_get("/journal", lambda request: web.FileResponse(
+        os.path.join(os.path.dirname(__file__), "journal", "echo.html")
+    ))
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", int(port)).start()
