@@ -10,6 +10,7 @@ class VolatilityAgent(Agent):
     name = "Волатильность"
     role = "Отсекает «мёртвый» и «бешеный» рынок по ATR"
     weight = 0.5
+    critical = True
 
     async def analyze(self, ctx):
         b = ctx.bars[ctx.cfg.tf]
@@ -45,6 +46,7 @@ class EntryAgent(Agent):
     name = "Точка входа"
     role = "Ищет лучшую цену: откат к EMA20 или ретест пробитого уровня; стоп за свинг"
     weight = 0.3
+    critical = True
 
     async def analyze(self, ctx):
         cfg, b, sd, p = ctx.cfg, ctx.bars[ctx.cfg.tf], ctx.side, ctx.price
