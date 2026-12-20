@@ -163,6 +163,8 @@ class Supervisor:
                     timeout=50,
                 )
             if collection.report.status != "CONFIRMED":
+                for failure in collection.failures:
+                    print(f"[{self.mode}] market source {failure.provider}: {failure.error}")
                 return None, "расхождение или недостаток подтверждений котировок: " + collection.report.status
         except asyncio.CancelledError:
             raise
