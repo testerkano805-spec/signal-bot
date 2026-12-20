@@ -45,6 +45,21 @@ Yahoo Finance is an indicative research source and may be delayed, rate-limited,
 - The displayed confidence is a strategy evidence score, not a probability of profit or win rate.
 - `trade_intelligence.telegram_delivery.deliver_signal_photo(...)` sends the PNG using the existing Telegram object's `send_photo` method.
 - `journal/echo.html` is the dark TRADE ECHO monthly dashboard. It accepts a local JSON import/export; only records with `status: "verified"` and a numeric `pnl_usd` are counted. Without verified records it deliberately displays empty values rather than invented P/L.
+
+### TRADE ECHO JSON record schema
+
+```json
+[
+  {
+    "closed_at": "2026-12-20T14:30:00Z",
+    "pnl_usd": 18.75,
+    "hold_minutes": 95,
+    "status": "verified"
+  }
+]
+```
+
+Only import actual closed-trade records whose result has been checked. The empty starter file is `journal/trade-echo.empty.json`. The dashboard stores imported data locally in that browser; it is not yet connected to the bot's server-side database.
 - No live broker verification, Telegram delivery, or journal API connection is claimed by these files alone.
 
 ### Example strict gate call
