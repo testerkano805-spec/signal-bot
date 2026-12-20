@@ -7,11 +7,11 @@
 - [x] Added evidence-consensus gate with NO_TRADE blockers.
 - [x] Added historical bootstrap scenario engine.
 - [x] Added Asia/Tashkent timezone utility.
-- [x] Added initial unit tests; local run: 7 passed, 0 failed.
+- [x] Added initial unit tests; local run: 10 passed, 0 failed.
 - [x] Added environment template with blank secret placeholders only.
 
 ## Next engineering tasks
-- [ ] Add market-data adapters with source timestamps, symbol mapping, candle validation, rate limits, and stale-data rejection.
+- [x] Added initial CCXT exchange and Yahoo Finance candle adapters with OHLC/timestamp validation. Live API checks, symbol mapping, freshness and provider disagreement controls remain open.
 - [ ] Connect at least three legally accessible market-data sources; keep MT5 as a separate terminal/bridge integration and do not label TradingView as a data feed without a supported API.
 - [ ] Add cross-source price consistency checks and provider health status.
 - [ ] Add real multi-timeframe strategy inputs; remove proxy labels once separate timeframe candles are supplied.
