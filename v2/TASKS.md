@@ -14,13 +14,16 @@
 - [x] Added Telegram photo-delivery helper.
 - [x] Wired the V2 dark PNG renderer into the legacy Telegram supervisor, retaining the legacy card as fallback.
 - [x] Added a fail-closed supervisor guard: no signal without a per-symbol CONFIRMED three-source consensus report.
+- [x] Made volatility, entry, risk, and RSS news availability mandatory gates in the legacy supervisor.
+- [x] Raised the legacy evidence threshold to 70 and minimum scalp R:R to 1.8.
+- [x] Added one bounded retry for transient provider fetch failures and a 12-second Yahoo request timeout.
 - [x] Added the dark TRADE ECHO monthly dashboard template with daily calendar, weekly P/L, four metrics, and truthful empty states.
 - [x] Added tests for strict vetoes, empty input, and PNG output.
 
 ## Verification not yet confirmed
 - [ ] Run and confirm GitHub Actions unit-test results on this branch.
 - [ ] Run and confirm a live GitHub Actions check with three valid providers and aligned candles.
-- [ ] Validate concurrent timeout behavior and provider reconnect/backoff against live endpoints.
+- [ ] Validate concurrent timeout behavior, provider health, and reconnect/backoff against live endpoints.
 - [ ] Calibrate price-deviation tolerance separately for each instrument and trading session.
 
 ## Integration still required
