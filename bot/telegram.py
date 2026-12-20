@@ -100,7 +100,10 @@ class Telegram:
                         continue
                     reply = await handler(txt)
                     if reply:
-                        await self.send(reply, cid)
+                        if isinstance(reply, dict) and reply.get("photo"):
+                            await self.send_photo(reply["photo"], reply.get("caption", ""), cid, reply.get("markup"))
+                        else:
+                            await self.send(reply, cid)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
