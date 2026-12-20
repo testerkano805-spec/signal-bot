@@ -7,7 +7,7 @@ from bot.config import load_config, make_profiles
 from bot.data import BinanceProvider, DemoProvider
 from bot.storage import Store
 from bot.telegram import Telegram
-from bot.hub import Hub\nfrom bot.ui import render_card
+from bot.hub import Hub\nfrom bot.ui import render_card, generate_preview_assets
 
 
 async def start_web():
@@ -47,7 +47,7 @@ async def keepalive():
 
 
 async def amain(args):
-    cfg = load_config(demo=args.demo)
+    generate_preview_assets()\n    cfg = load_config(demo=args.demo)
     modes = [m.strip() for m in (args.modes or os.getenv("MODES", "swing,scalp")).split(",") if m.strip()]
     provider = DemoProvider(cfg) if cfg.demo else BinanceProvider(cfg)
     store = Store(cfg.db_path if not cfg.demo else "data/demo.db")
