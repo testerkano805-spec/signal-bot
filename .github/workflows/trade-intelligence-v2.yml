@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q trade_intelligence tests
+      - run: python -m compileall -q trade_intelligence tests ../bot
       - run: python -m unittest discover -s tests -v
   live-market-check:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
@@ -41,4 +41,4 @@ jobs:
       - name: Verify three live market-data providers
         env:
           LIVE_MARKET_CHECK: "1"
-        run: python -m tests.live_market_check
+        run: python tests/live_market_check.py
