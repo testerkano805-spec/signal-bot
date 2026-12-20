@@ -122,7 +122,8 @@ class Supervisor:
             return None, "нет данных"
         # Fail closed: Binance-only candles are not independent three-provider consensus.
         consensus = item.get("consensus_report")
-        if consensus is None or getattr(consensus, "status", None) != "CONFIRMED":
+        consensus_status = consensus.get("status") if isinstance(consensus, dict) else getattr(consensus, "status", None)
+        if consensus_status != "CONFIRMED":
             return None, "нет подтверждённого консенсуса трёх источников котировок"
         ctx = Ctx(sym, bars, cfg, price=float(bars[cfg.tf].c[-1]), qv=item["qv"], btc=btc, account=self.account)
 
