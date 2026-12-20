@@ -107,8 +107,8 @@ def make_profiles(base, modes):
         elif m == "scalp":
             out.append(replace(
                 base, mode="scalp", tf="5m", htf="1h", top_n=min(base.top_n, 15), scan_interval=60,
-                sl_atr=1.2, tp_atr=2.4, max_hold=24, fee=_e("SCALP_FEE", 0.0005), min_rr=1.6,
+                sl_atr=1.2, tp_atr=2.4, max_hold=24, fee=_e("SCALP_FEE", 0.0005), min_rr=1.8,
                 cooldown_h=1.0, vol_min=0.10, vol_max=2.5, entry_threshold=0.45, bt_min_trades=25,
-                pending_bars=3, min_confidence=70.0, min_rr=1.8, max_per_cycle=2, daily_cap=20,
+                pending_bars=3, min_confidence=70.0, max_per_cycle=2, daily_cap=20,
                 min_quote_volume=base.min_quote_volume if base.demo else max(base.min_quote_volume, 100_000_000.0)))
     return out
