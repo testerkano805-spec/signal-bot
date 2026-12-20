@@ -13,7 +13,7 @@ class YahooFinanceProvider:
             raise ValueError(f"Yahoo interval unsupported by adapter: {timeframe}")
         now = datetime.now(timezone.utc)
         frame = yf.download(symbol, period=period, interval=interval, auto_adjust=False,
-                            progress=False, threads=False)
+                            progress=False, threads=False, timeout=12)
         if frame is None or frame.empty:
             raise ValueError("Yahoo Finance returned no candles")
         if hasattr(frame.columns, "nlevels") and frame.columns.nlevels > 1:
