@@ -21,7 +21,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;display
 </style></head>
 <body><main>
 <header class="top"><div><h1>TRADE ECHO</h1><div class="month" id="month">MONTHLY PERFORMANCE · PILOT</div></div>
-<div class="pills"><span class="pill live">● LIVE · API PENDING</span><span class="pill">MONTHLY</span><span class="pill">COPY TRADING</span><span class="pill">BROKER VERIFIED · PENDING</span></div></header>
+<div class="pills"><span class="pill live">● LIVE · API PENDING</span><span class="pill">MONTHLY</span><span class="pill">COPY TRADING</span><span class="pill">BROKER VERIFIED · PENDING</span><label class="pill" style="cursor:pointer">IMPORT JSON<input id="import" type="file" accept="application/json" hidden></label><button class="pill" id="export" type="button">EXPORT JSON</button></div></header>
 <section class="hero"><div class="k">MONTHLY P/L</div><div class="pnl zero" id="pnl">—</div><div class="sub" id="period">No verified trade records loaded</div></section>
 <section class="metrics">
 <div class="metric"><div class="k">TRADES</div><strong id="trades">0</strong></div>
@@ -35,7 +35,8 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;display
 <script>
 /* Replace window.TRADE_ECHO_DATA with verified closed-trade records from the journal API.
    Schema: [{closed_at:"2026-05-04T12:00:00Z",pnl_usd:120,hold_minutes:75,status:"verified"}] */
-const trades=Array.isArray(window.TRADE_ECHO_DATA)?window.TRADE_ECHO_DATA:[];
+let trades=Array.isArray(window.TRADE_ECHO_DATA)?window.TRADE_ECHO_DATA:[];
+try{const saved=localStorage.getItem("trade_echo_verified");if(saved)trades=JSON.parse(saved)}catch(e){}
 const month=new Date();const year=month.getFullYear(),m=month.getMonth();
 const fmt=n=>(n<0?"−":"+")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const valid=trades.filter(t=>t.status==="verified"&&Number.isFinite(Number(t.pnl_usd))&&Number.isFinite(Date.parse(t.closed_at)));
@@ -60,4 +61,6 @@ for(let day=1;day<=last.getDate();day++){const date=new Date(year,m,day),key=dat
 const groups={};inMonth.forEach(t=>{const d=new Date(t.closed_at),monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));const key=monday.toISOString().slice(0,10);groups[key]??=[];groups[key].push(t)});
 const weeks=document.querySelector("#weeks");weeks.innerHTML="";Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,a],i)=>{const wins=a.filter(t=>t.pnl_usd>0).length,loss=a.filter(t=>t.pnl_usd<0).length,v=sum(a),e=document.createElement("div");e.className="week";e.innerHTML='<div class="k">WEEK '+(i+1)+'</div><strong class="'+(v>=0?"positive":"negative")+'">'+fmt(v)+'</strong><div class="wl">'+wins+' W / '+loss+' L</div>';weeks.append(e)});
 if(!inMonth.length)weeks.textContent="No verified records";
+document.querySelector("#import").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data))throw new Error("Expected a JSON array");localStorage.setItem("trade_echo_verified",JSON.stringify(data));location.reload()}catch(err){alert("Import failed: "+err.message)}});
+document.querySelector("#export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(trades,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="trade-echo-records.json";a.click();URL.revokeObjectURL(a.href)});
 </script></body></html>
