@@ -16,4 +16,4 @@ Evidence-first trading research system. This initial commit contains an independ
 - No live signals, profitability claims, or 24/7 operation are claimed until market adapters, chronological/out-of-sample validation, tracking, and deployment are implemented and verified.
 
 ## Tests
-Run: python -m unittest discover -s v2/tests -v
+From the repository root run: cd v2 && python -m unittest discover -s tests -v
