@@ -81,23 +81,7 @@ class Account:
         if self.drawdown_pct() >= self.cfg.max_dd:
             self.s["halted"] = True
             self.s["halt_reason"] = (f"просадка {self.drawdown_pct():.1f}% от пика ≥ {self.cfg.max_dd:g}% — "
-                                     f"торговля остановлена, нужен ручной /resume_account")
-        self._save()
-
-    # ---------- команды ----------
-    def set_deposit(self, x):
-        for k in ("start", "equity", "peak", "day_start", "month_start"):
-            self.s[k] = x
-        self.s["halted"], self.s["halt_reason"] = False, ""
-        self.roll()
-
-    def set_goal(self, typ, pct):
-        self.s["goal_type"], self.s["goal_pct"] = typ, pct
-        self._save()
-
-    def resume(self):
-        self.s["halted"], self.s["halt_reason"] = False, ""
-        self.s["peak"] = self.equity
+                                     f"торговля остановлена, требуется ручное снятие блокировки администратором")
         self._save()
 
     def feasibility(self):
