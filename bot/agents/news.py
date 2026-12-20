@@ -88,8 +88,8 @@ class NewsAgent(Agent):
             elif fng <= 20:
                 sent += 0.2
         ctx.news = f"{len(coin)} заголовков по {base}, тон {sent:+.2f}{fg}"
-        if ctx.side == 1 and any(w >= 1.0 for w, _ in crit):
+        if any(w >= 1.0 for w, _ in crit):
             return Vote(self.name, -1, veto=True, reason="критичная новость по монете")
-        if ctx.side == 1 and len(crit) >= 3:
+        if len(crit) >= 3:
             return Vote(self.name, -1, veto=True, reason="много критичных новостей по рынку")
         return Vote(self.name, max(-1, min(1, sent * ctx.side)), reason=ctx.news)
