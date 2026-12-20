@@ -85,3 +85,6 @@ if signal.direction in ("BUY", "SELL"):
 
 ## Legacy Telegram supervisor integration
 The existing `bot/supervisor.py` now sends the dark V2 PNG card through its existing Telegram `send_photo` transport, with the previous chart retained as a fallback. Signal evaluation is fail-closed: immediately before a candidate can become a signal, the supervisor fetches aligned closed candles concurrently from Binance, Kraken, and Coinbase Exchange for that exact symbol/timeframe. A pair unsupported by any provider, stale candles, timestamp mismatch, provider deviation, or timeout is rejected. The V2 BTC/USD profile with Yahoo Finance remains available as a separate diagnostic. The supervisor still needs a live run to verify endpoint reachability and latency.
+
+
+The TRADE ECHO dashboard is served by the existing aiohttp service at `/journal` (for example, `https://YOUR-RENDER-SERVICE/journal`). Set `JOURNAL_URL` to that URL after the Render service is deployed. The current dashboard's JSON import/export is browser-local; server-side journal synchronization remains pending and no private trade data is exposed through a public API.
