@@ -7,7 +7,7 @@ from bot.config import load_config, make_profiles
 from bot.data import BinanceProvider, DemoProvider
 from bot.storage import Store
 from bot.telegram import Telegram
-from bot.hub import Hub\nfrom bot.ui import render_card, generate_preview_assets
+from bot.hub import Hub\nfrom bot.ui import render_card, generate_preview_assets, generate_preview_assets
 
 
 async def start_web():
