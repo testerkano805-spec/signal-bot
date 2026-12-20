@@ -35,7 +35,7 @@
 - [x] Added honest unavailable-state messages for FX rates, payment processing, paid plans, and referrals; no fake rates or billing claims.
 
 ## Verification not yet confirmed
-- [ ] Run and confirm GitHub Actions unit-test results after the latest refactor and UI commits.
+- [x] GitHub Actions unit-test job passed: compileall and unittest discover succeeded on commit 45320ca4.
 - [ ] Verify real Telegram getMe, /start, callbacks, and photo delivery after TELEGRAM_TOKEN is configured.
 - [ ] Run and confirm a live GitHub Actions check with three valid providers and aligned candles.
 - [ ] Validate concurrent timeout behavior, provider health, and reconnect/backoff against live endpoints.
