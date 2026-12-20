@@ -1,34 +1,41 @@
 # Trade Intelligence Bot V2 — TASKS
 
-## Completed
+## Implemented in code
 - [x] Isolated V2 package on branch trade-intelligence-v2; legacy main branch preserved.
 - [x] Added 35 transparent strategy rule families and evidence-based NO_TRADE gate.
 - [x] Added historical bootstrap scenario engine and Asia/Tashkent clock.
 - [x] Added CCXT adapters for Kraken and Coinbase Exchange plus Yahoo Finance adapter.
 - [x] Added candle validation, timestamp alignment, median-price deviation checks, and consensus statuses.
-- [x] Added deterministic unit tests for provider validation and consensus.
-- [x] Changed BTC/USD collection to concurrent provider requests.
-- [x] Added opt-in live integration check requiring all three providers and CONFIRMED consensus.
+- [x] Changed BTC/USD provider collection to concurrent requests.
+- [x] Added opt-in live integration check requiring three valid providers and CONFIRMED consensus.
 - [x] Added scheduled and manually triggerable GitHub Actions live-check job.
+- [x] Added Pillow PNG signal-card renderer with BUY/SELL, ticker/timeframe, evidence score, R:R, candles, EMA20, ENTRY, SL and TP zones.
+- [x] Added fail-closed V2 signal gates for trend, ATR% volatility, R:R, news veto, and three-source consensus.
+- [x] Added Telegram photo-delivery helper.
+- [x] Wired the V2 dark PNG renderer into the legacy Telegram supervisor, retaining the legacy card as fallback.
+- [x] Added a fail-closed supervisor guard: no signal without a per-symbol CONFIRMED three-source consensus report.
+- [x] Added the dark TRADE ECHO monthly dashboard template with daily calendar, weekly P/L, four metrics, and truthful empty states.
+- [x] Added tests for strict vetoes, empty input, and PNG output.
 
-## Pending verification and next tasks
-- [ ] Confirm a successful GitHub Actions unit-test run on this branch.
-- [ ] Confirm a successful live GitHub Actions run with three valid providers and aligned candles.
-- [ ] Calibrate provider deviation tolerances per instrument and session using observed data.
-- [ ] Add provider health metrics, retry/backoff, and explicit timeout handling tests.
-- [ ] Add multi-timeframe strategy inputs.
+## Verification not yet confirmed
+- [ ] Run and confirm GitHub Actions unit-test results on this branch.
+- [ ] Run and confirm a live GitHub Actions check with three valid providers and aligned candles.
+- [ ] Validate concurrent timeout behavior and provider reconnect/backoff against live endpoints.
+- [ ] Calibrate price-deviation tolerance separately for each instrument and trading session.
+
+## Integration still required
+- [ ] Add per-symbol three-provider collection to the legacy scanner; current Binance-only scanner supplies no consensus report, so it correctly emits no signals.
+- [ ] Wire the V2 strict pipeline into the live supervisor after the per-symbol collector is available.
+- [ ] Connect the TRADE ECHO dashboard to authenticated persistent trade records; do not expose private P/L publicly.
+- [ ] Add independent timeframe candle series to the signal pipeline.
 - [ ] Add economic calendar/news ingestion and impact veto rules.
 - [ ] Add chronological walk-forward and out-of-sample backtesting with fees, spread, slippage, and conservative same-candle SL/TP handling.
-- [ ] Add scenario engine regime segmentation and calibration diagnostics; report distributions, not fabricated probabilities.
-- [ ] Add Telegram commands and image-based signal cards.
-- [ ] Add persistent database, idempotent signal tracking, TP/SL settlement, and audit trail.
-- [ ] Add TRADE ECHO-style web journal and screenshot upload.
-- [ ] Add FX converter with source timestamp and fallback policy.
-- [ ] Add deployment configuration, health checks, heartbeat, and reconnect monitoring.
+- [ ] Add persistent PostgreSQL storage, idempotent signal tracking, TP/SL settlement, and screenshot upload.
+- [ ] Add heartbeat, reconnect monitoring, health endpoints, and deployment configuration.
 - [ ] Verify Render deployment only after access and service status are available.
 
 ## Release gates
 - No real-money order execution in V2 research release.
-- Never call evidence score a win probability.
+- Evidence score is not a win probability.
 - No signal when data are stale, providers disagree, required evidence is missing, or a news/event veto is active.
 - Never claim a test, live feed, deployment, or Telegram response unless actually verified.
