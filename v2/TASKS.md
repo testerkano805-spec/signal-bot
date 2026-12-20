@@ -24,7 +24,7 @@
 - [ ] Calibrate price-deviation tolerance separately for each instrument and trading session.
 
 ## Integration still required
-- [ ] Add per-symbol three-provider collection to the legacy scanner; current Binance-only scanner supplies no consensus report, so it correctly emits no signals.
+- [x] Add per-symbol three-provider collection to the legacy scanner using Binance, Kraken, and Coinbase Exchange; unsupported or unaligned pairs fail closed.
 - [ ] Wire the V2 strict pipeline into the live supervisor after the per-symbol collector is available.
 - [ ] Connect the TRADE ECHO dashboard to authenticated persistent trade records; do not expose private P/L publicly.
 - [ ] Add independent timeframe candle series to the signal pipeline.
