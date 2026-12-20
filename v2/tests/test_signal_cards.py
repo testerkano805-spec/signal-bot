@@ -27,6 +27,12 @@ class SignalCardTests(unittest.TestCase):
         self.assertEqual(sig.direction,"NO_TRADE")
         self.assertTrue(any("news" in x.lower() for x in sig.blockers))
 
+    def test_empty_candles_fail_closed(self):
+        sig=evaluate_strict_signal("TESTUSDT","1h",[],
+             SignalGuards(consensus_status="CONFIRMED",news_clear=True))
+        self.assertEqual(sig.direction,"NO_TRADE")
+        self.assertIn("No candles supplied",sig.blockers)
+
     def test_card_rejects_no_trade(self):
         rows=self.candles()
         sig=Signal("TESTUSDT","NO_TRADE",50)
