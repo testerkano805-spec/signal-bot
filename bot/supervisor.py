@@ -3,7 +3,7 @@ import asyncio
 import time
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .models import Ctx, Signal, Vote
 from .agents.scanner import ScannerAgent
@@ -246,14 +246,34 @@ class Supervisor:
         return self.caption(s) + "\n\n" + self.details(s)
 
     async def deliver(self, s):
-        """Картинка с уровнями + короткая подпись, затем подробности отдельным сообщением."""
+        """Send the V2 dark PNG card through the existing Telegram photo transport."""
         try:
-            png = await asyncio.to_thread(render_chart, s)
+            from v2.trade_intelligence.models import Candle as V2Candle, Signal as V2Signal
+            from v2.trade_intelligence.rendering import render_signal_card
+            b = s.chart
+            candles = [
+                V2Candle(datetime.fromtimestamp(float(b.t[i]) / 1000, timezone.utc),
+                         float(b.o[i]), float(b.h[i]), float(b.l[i]), float(b.c[i]), float(b.v[i]))
+                for i in range(len(b.t))
+            ]
+            v2_signal = V2Signal(
+                symbol=s.symbol, direction="BUY" if s.side == 1 else "SELL",
+                evidence_score=float(s.conf), entry=float(s.entry),
+                stop_loss=float(s.sl), take_profit=float(s.tp),
+                timeframe=s.tf, rr=float(s.rr),
+            )
+            png = await asyncio.to_thread(render_signal_card, v2_signal, candles, s.tf)
             await self.tg.send_photo(png, self.caption(s))
             await self.tg.send(self.details(s))
         except Exception as e:
-            print("chart/photo error, шлю текстом:", e)
-            await self.tg.send(self.render(s))
+            print("V2 chart/photo error, falling back to legacy card:", e)
+            try:
+                png = await asyncio.to_thread(render_chart, s)
+                await self.tg.send_photo(png, self.caption(s))
+                await self.tg.send(self.details(s))
+            except Exception as fallback_error:
+                print("legacy chart/photo error:", fallback_error)
+                await self.tg.send(self.render(s))
 
     def journal_link(self, row):
         g = (lambda k: row[k])
