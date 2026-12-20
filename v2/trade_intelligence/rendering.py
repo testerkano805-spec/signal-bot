@@ -91,7 +91,8 @@ def render_signal_card(signal: Signal, candles: list[Candle], timeframe: str = "
     d.line((left,risk_y,right,risk_y),fill=RED,width=3)
     risk_pct=abs(entry-sl)/entry*100; profit_pct=abs(tp-entry)/entry*100
     def tag(label, price, yy, color):
-        text=f"{label}  {_fmt(price)}  {'+' if label=='TP' else '-' if label=='SL' else ''}{(profit_pct if label=='TP' else risk_pct if label=='SL' else 0):.2f}%"
+        suffix = f"  +{profit_pct:.2f}%" if label == "TP" else (f"  -{risk_pct:.2f}%" if label == "SL" else "")
+        text=f"{label}  {_fmt(price)}{suffix}"
         d.rounded_rectangle((1000,yy-19,1370,yy+19),radius=9,fill=color)
         d.text((1014,yy-13),text,font=_font(16,True),fill=(255,255,255))
     tag("TP",tp,profit_y,GREEN); tag("ENTRY",entry,entry_y,(82,99,124)); tag("SL",sl,risk_y,RED)
