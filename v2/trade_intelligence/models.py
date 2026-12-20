@@ -32,3 +32,5 @@ class Signal:
     duration_minutes: int | None = None
     generated_at_utc: datetime | None = None
     blockers: list[str] = field(default_factory=list)
+    timeframe: str = "1h"
+    rr: float = 0.0
