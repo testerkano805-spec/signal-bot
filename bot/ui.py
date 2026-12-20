@@ -60,3 +60,16 @@ def section_card(section):
     }
     title, sub, metrics = data.get(section, data["help"])
     return render_card(section,title,sub,metrics)
+
+
+def generate_preview_assets(directory="assets/previews"):
+    """Render the menu and every section card as reusable PNG files."""
+    from pathlib import Path
+    out = Path(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    files = {"00-menu.png": render_card()}
+    for name in ("profile", "signals", "calculator", "analytics", "pricing", "settings", "help"):
+        files[f"{name}.png"] = section_card(name)
+    for name, payload in files.items():
+        (out / name).write_bytes(payload)
+    return [str(out / name) for name in files]
