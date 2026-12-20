@@ -15,6 +15,9 @@ class SignalGuards:
 
 def evaluate_strict_signal(symbol: str, timeframe: str, candles: list[Candle],
                            guards: SignalGuards, minimum_score: float = 70.0) -> Signal:
+    if not candles:
+        return Signal(symbol, "NO_TRADE", 0.0, blockers=["No candles supplied"],
+                      generated_at_utc=datetime.now(timezone.utc), timeframe=timeframe)
     signal = build_signal(symbol, candles, minimum_score=minimum_score)
     blockers = list(signal.blockers)
     if guards.consensus_status != "CONFIRMED":
