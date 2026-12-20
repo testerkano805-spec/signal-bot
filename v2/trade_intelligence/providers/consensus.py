@@ -1,6 +1,6 @@
 """Cross-provider validation for aligned, closed market candles."""
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timezone, timedelta
 from statistics import median
 from math import isfinite
 from typing import Iterable
@@ -53,8 +53,7 @@ def validate_candles(candles: Iterable[Candle], *, now: datetime | None = None,
     rows = tuple(candles)
     if len(rows) < min_count:
         raise ValueError(f"insufficient candles: {len(rows)} < {min_count}")
-    if now is None:
-        now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     seconds = timeframe_seconds(timeframe)
@@ -80,16 +79,16 @@ def validate_candles(candles: Iterable[Candle], *, now: datetime | None = None,
             if delta > seconds * max_gap_bars:
                 raise ValueError(f"candle gap exceeds {max_gap_bars} bars")
         previous = c.timestamp
+    closed_at = rows[-1].timestamp + timedelta(seconds=seconds)
+    lag = (now - closed_at).total_seconds()
+    if lag > seconds * 2:
+        raise ValueError(f"latest closed candle is stale by {lag:.0f}s")
     return rows
 
 def compare_sources(series: Iterable[MarketSeries], *, tolerance_pct: float = 0.15,
                     max_age_seconds: int | None = None,
                     now: datetime | None = None, min_sources: int = 2) -> ConsensusReport:
-    """Compare the latest exactly aligned candle close across independent providers.
-
-    Deviation is measured against the median of provider closes. This is a data
-    quality gate, not a directional signal or probability estimate.
-    """
+    """Compare the latest exactly aligned candle close across independent providers."""
     items = tuple(series)
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -99,11 +98,14 @@ def compare_sources(series: Iterable[MarketSeries], *, tolerance_pct: float = 0.
     if not items:
         return ConsensusReport("INSUFFICIENT", "", "", None, None, None, (), (), ("No providers supplied",))
     symbol, timeframe = items[0].symbol, items[0].timeframe
+    names = [item.provider for item in items]
+    if len(names) != len(set(names)):
+        return ConsensusReport("INSUFFICIENT", symbol, timeframe, None, None, None, (), (),
+                               ("Duplicate provider names are not independent confirmations",))
     checks, accepted = [], []
     age_limit = max_age_seconds if max_age_seconds is not None else timeframe_seconds(timeframe) * 2
     for item in items:
-        reason = "OK"
-        valid = True
+        reason, valid = "OK", True
         try:
             if item.symbol != symbol or item.timeframe != timeframe:
                 raise ValueError("symbol/timeframe mismatch")
@@ -123,8 +125,8 @@ def compare_sources(series: Iterable[MarketSeries], *, tolerance_pct: float = 0.
     if len(accepted) < min_sources:
         return ConsensusReport("INSUFFICIENT", symbol, timeframe, None, None, None, (), tuple(checks),
                                (f"Only {len(accepted)} valid providers; need {min_sources}",))
-    common = set(c.timestamp for _, rows in accepted for c in rows)
-    for _, rows in accepted:
+    common = set(c.timestamp for c in accepted[0][1])
+    for _, rows in accepted[1:]:
         common.intersection_update(c.timestamp for c in rows)
     if not common:
         return ConsensusReport("INSUFFICIENT", symbol, timeframe, None, None, None, (), tuple(checks),
