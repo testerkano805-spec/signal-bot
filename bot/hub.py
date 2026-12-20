@@ -80,6 +80,13 @@ class Hub:
                 return f"Сделка #{sid}: входа не было."
             self.store.kv_set("pending_pnl",sid)
             return f"Сигнал #{sid}: отправьте фактический результат в USD числом."
+        if data.startswith("fx:"):
+            pair=data.split(":",1)[1]
+            if pair not in ("USD/RUB","EUR/USD"): return "Эта валютная пара не поддерживается."
+            self.store.kv_set("fx_pair",pair)
+            self.store.kv_set("fx_select_pending","")
+            try: return await self._fx()
+            except Exception as exc: return f"Курс {pair} недоступен ({type(exc).__name__}); расчёт не выполнен."
         if not data.startswith("act:"): return None
         action=data.split(":",1)[1]
         if action=="currency":
