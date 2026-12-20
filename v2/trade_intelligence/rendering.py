@@ -44,7 +44,8 @@ def render_signal_card(signal: Signal, candles: list[Candle], timeframe: str = "
     buy = signal.direction == "BUY"
     if (buy and not sl < entry < tp) or ((not buy) and not tp < entry < sl):
         raise ValueError("SL/ENTRY/TP ordering does not match signal direction")
-    rr = abs(tp-entry) / abs(entry-sl)
+    calculated_rr = abs(tp-entry) / abs(entry-sl)
+    rr = float(signal.rr) if signal.rr > 0 else calculated_rr
     if rr <= 0: raise ValueError("Invalid risk/reward")
     rows = candles[-bars:]
     closes = [float(c.close) for c in candles]
