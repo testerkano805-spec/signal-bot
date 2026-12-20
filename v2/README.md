@@ -44,7 +44,7 @@ Yahoo Finance is an indicative research source and may be delayed, rate-limited,
 - `trade_intelligence.pipeline.evaluate_strict_signal(..., SignalGuards(...))` fails closed unless trend, ATR% volatility band, minimum R:R, news clearance, and three-provider consensus are all valid. Unknown news status must be passed as `news_clear=False`.
 - The displayed confidence is a strategy evidence score, not a probability of profit or win rate.
 - `trade_intelligence.telegram_delivery.deliver_signal_photo(...)` sends the PNG using the existing Telegram object's `send_photo` method.
-- `journal/echo.html` is the dark TRADE ECHO monthly dashboard. It shows verified trades only when supplied through `window.TRADE_ECHO_DATA`; without a connected journal API it deliberately displays empty values rather than invented P/L.
+- `journal/echo.html` is the dark TRADE ECHO monthly dashboard. It accepts a local JSON import/export; only records with `status: "verified"` and a numeric `pnl_usd` are counted. Without verified records it deliberately displays empty values rather than invented P/L.
 - No live broker verification, Telegram delivery, or journal API connection is claimed by these files alone.
 
 ### Example strict gate call
