@@ -372,57 +372,6 @@ class Supervisor:
         return (f"📊 Живая статистика бота: закрыто {s['n']}, винрейт {s['win']:.0f}%, "
                 f"итог {s['sum_r']:+.2f}R, открыто {s['open']}" + mine)
 
-    async def handle_command(self, text):
-        parts = text.split()
-        cmd, args = parts[0].split("@")[0].lower(), parts[1:]
-        a = self.account
-        if cmd in ("/account", "/deposit", "/goal", "/resume_account"):
-            if not a:
-                return "Управляемый депозит выключен (MANAGED=0)."
-            try:
-                if cmd == "/deposit" and args:
-                    a.set_deposit(float(args[0]))
-                    return "Депозит установлен, счёт сброшен.\n\n" + a.status_text()
-                if cmd == "/goal" and len(args) == 2 and args[0] in ("day", "month"):
-                    pct = float(args[1])
-                    if not 0 < pct <= 100:
-                        return "Процент цели должен быть от 0 до 100."
-                    a.set_goal(args[0], pct)
-                    return a.status_text()
-                if cmd == "/resume_account":
-                    a.resume()
-                    return "Остановка снята, пик просадки сброшен.\n\n" + a.status_text()
-            except ValueError:
-                return "Не понял число. Пример: /deposit 1000 или /goal month 5"
-            if cmd in ("/deposit", "/goal"):
-                return "Формат: /deposit 1000 · /goal day 0.3 · /goal month 5"
-            return a.status_text()
-        return await self._cmd(cmd)
-
-    async def _cmd(self, cmd):
-        if cmd in ("/start", "/help"):
-            return ("Я — бот-сигналист. Работает команда небольших агентов, главный агент следит за ними.\n"
-                    "/status — кто как работает\n/agents — состав команды\n/signals — последние сигналы\n"
-                    "/stats — живая статистика\n/journal — дневник сделок\n/scan — сканировать сейчас\n/pause /resume — пауза\n/account — депозит и цель\n/deposit 1000 · /goal month 5 · /goal day 0.3")
-        if cmd == "/status":
-            return self.status_text()
-        if cmd == "/agents":
-            return self.agents_text()
-        if cmd == "/signals":
-            return self.signals_text()
-        if cmd == "/stats":
-            return self.stats_text()
-        if cmd == "/pause":
-            self.paused = True
-            return "⏸ Сканирование на паузе."
-        if cmd == "/resume":
-            self.paused = False
-            return "▶️ Сканирование возобновлено."
-        if cmd == "/scan":
-            asyncio.create_task(self.cycle())
-            return "🔎 Запускаю внеочередной цикл…"
-        return None
-
     # ---------- фоновые циклы ----------
     async def scan_loop(self):
         while True:
