@@ -18,6 +18,9 @@
 - [x] Raised the legacy evidence threshold to 70 and minimum scalp R:R to 1.8.
 - [x] Added one bounded retry for transient provider fetch failures and a 12-second Yahoo request timeout.
 - [x] Added the dark TRADE ECHO monthly dashboard template with daily calendar, weekly P/L, four metrics, and truthful empty states.
+- [x] Added private local JSON import/export for verified journal records.
+- [x] Served the dashboard from the existing aiohttp service at `/journal`.
+- [x] Retained legacy supervisor watchdog, health reporting, and Render self-ping loops.
 - [x] Added tests for strict vetoes, empty input, and PNG output.
 
 ## Verification not yet confirmed
@@ -34,7 +37,7 @@
 - [ ] Add economic calendar/news ingestion and impact veto rules.
 - [ ] Add chronological walk-forward and out-of-sample backtesting with fees, spread, slippage, and conservative same-candle SL/TP handling.
 - [ ] Add persistent PostgreSQL storage, idempotent signal tracking, TP/SL settlement, and screenshot upload.
-- [ ] Add heartbeat, reconnect monitoring, health endpoints, and deployment configuration.
+- [ ] Verify heartbeat, provider recovery, and health endpoints under a sustained live run; complete Render deployment configuration.
 - [ ] Verify Render deployment only after access and service status are available.
 
 ## Release gates
