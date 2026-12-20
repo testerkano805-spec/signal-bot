@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+import time
 from .ccxt_provider import CcxtProvider
 from .yahoo_provider import YahooFinanceProvider
 from .consensus import MarketSeries, ConsensusReport, compare_sources
@@ -17,12 +18,19 @@ class CollectionResult:
     failures: tuple[FetchFailure, ...]
 
 def _fetch_one(adapter, provider_symbol: str, timeframe: str, limit: int):
-    if isinstance(adapter, CcxtProvider):
-        fetched = adapter.fetch(provider_symbol, timeframe=timeframe, limit=limit)
-    else:
-        fetched = adapter.fetch(provider_symbol, timeframe=timeframe)
-    # Normalize provider-specific symbols to one canonical instrument.
-    return replace(fetched, symbol="BTC/USD")
+    last_error = None
+    for attempt in range(2):
+        try:
+            if isinstance(adapter, CcxtProvider):
+                fetched = adapter.fetch(provider_symbol, timeframe=timeframe, limit=limit)
+            else:
+                fetched = adapter.fetch(provider_symbol, timeframe=timeframe)
+            return replace(fetched, symbol="BTC/USD")
+        except Exception as exc:
+            last_error = exc
+            if attempt == 0:
+                time.sleep(0.8)
+    raise last_error
 
 def fetch_btc_usd_consensus(timeframe: str = "1h", limit: int = 250,
                             tolerance_pct: float = 0.15,
