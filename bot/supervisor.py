@@ -346,9 +346,6 @@ class Supervisor:
             out.append(f"{icon} <b>{h.name}</b> — запусков {h.runs}, ошибок {h.errors}, {ms:.0f} мс{extra}{err}")
         return "\n".join(out)
 
-    def agents_text(self):
-        return "<b>Команда агентов:</b>\n" + "\n".join(f"• <b>{h.name}</b> — {h.role}" for h in self.health.values())
-
     def signals_text(self):
         rows = self.store.recent(10)
         if not rows:
