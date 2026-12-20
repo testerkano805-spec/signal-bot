@@ -81,9 +81,12 @@ class Telegram:
                         cid = str((cq.get("message") or {}).get("chat", {}).get("id", ""))
                         if cid == str(self.chat_id) and on_callback:
                             reply = await on_callback(cq.get("data", ""))
-                            await self._answer(cq["id"], "Записал")
+                            await self._answer(cq["id"], "Открываю раздел" if not reply else "Готово")
                             if reply:
-                                await self.send(reply, cid)
+                                if isinstance(reply, dict) and reply.get("photo"):
+                                    await self.send_photo(reply["photo"], reply.get("caption", ""), cid, reply.get("markup"))
+                                else:
+                                    await self.send(reply, cid)
                         continue
                     m = u.get("message") or {}
                     txt = (m.get("text") or "").strip()
