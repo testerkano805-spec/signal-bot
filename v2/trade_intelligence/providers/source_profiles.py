@@ -1,9 +1,9 @@
 """Example independent-provider profile for BTC/USD.
 
-The profile deliberately uses the same quote currency (USD) across sources.
-It does not imply the endpoints are reachable until a live fetch is verified.
+The profile uses one canonical instrument name across provider-specific symbols.
+It does not imply endpoints are reachable until a live fetch is verified.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from .ccxt_provider import CcxtProvider
 from .yahoo_provider import YahooFinanceProvider
@@ -29,11 +29,13 @@ def fetch_btc_usd_consensus(timeframe: str = "1h", limit: int = 250,
         (CcxtProvider("coinbaseexchange"), "BTC/USD"),
         (YahooFinanceProvider(), "BTC-USD"),
     ]
-    for adapter, symbol in adapters:
+    for adapter, provider_symbol in adapters:
         try:
-            series.append(adapter.fetch(symbol, timeframe=timeframe, limit=limit)
-                          if isinstance(adapter, CcxtProvider)
-                          else adapter.fetch(symbol, timeframe=timeframe))
+            fetched = (adapter.fetch(provider_symbol, timeframe=timeframe, limit=limit)
+                       if isinstance(adapter, CcxtProvider)
+                       else adapter.fetch(provider_symbol, timeframe=timeframe))
+            # Yahoo's BTC-USD and exchange BTC/USD represent the same canonical instrument.
+            series.append(replace(fetched, symbol="BTC/USD"))
         except Exception as exc:
             failures.append(FetchFailure(getattr(adapter, "name", type(adapter).__name__),
                                          f"{type(exc).__name__}: {exc}"))
