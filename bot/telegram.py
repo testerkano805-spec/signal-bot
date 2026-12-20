@@ -25,6 +25,15 @@ class Telegram:
             print("кнопки:", [b.get("text") for row in markup["inline_keyboard"] for b in row])
         print()
 
+    async def get_me(self):
+        if self.dry: return None
+        s = await self._session()
+        async with s.get(self.base + "/getMe") as r:
+            data = await r.json()
+        if not data.get("ok"):
+            raise RuntimeError("Telegram getMe failed: " + str(data))
+        return data["result"]
+
     async def set_menu_commands(self):
         """Expose only the supported entry points in Telegram's command menu."""
         if self.dry: return
