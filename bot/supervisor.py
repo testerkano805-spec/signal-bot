@@ -57,6 +57,7 @@ class Supervisor:
     def __init__(self, cfg, provider, store, tg, account=None, mode="swing"):
         self.cfg, self.provider, self.store, self.tg = cfg, provider, store, tg
         self.mode = mode
+        self.consensus_semaphore = asyncio.Semaphore(2)
         self.scanner = ScannerAgent()
         self.analysts = [TrendAgent(), MomentumAgent(), StructureAgent(), CandleAgent(), VolumeAgent(), MultiTimeframeAgent()]
         self.account = account if account is not None else (Account(cfg, store) if cfg.managed else None)
@@ -120,11 +121,6 @@ class Supervisor:
         bars = await self.run("Данные", self.provider.load(sym, [cfg.tf, cfg.htf], 1000))
         if not bars or len(bars[cfg.tf].c) < 300 or len(bars[cfg.htf].c) < 210:
             return None, "нет данных"
-        # Fail closed: Binance-only candles are not independent three-provider consensus.
-        consensus = item.get("consensus_report")
-        consensus_status = consensus.get("status") if isinstance(consensus, dict) else getattr(consensus, "status", None)
-        if consensus_status != "CONFIRMED":
-            return None, "нет подтверждённого консенсуса трёх источников котировок"
         ctx = Ctx(sym, bars, cfg, price=float(bars[cfg.tf].c[-1]), qv=item["qv"], btc=btc, account=self.account)
 
         # 1) аналитики: оценивают направление; единогласия НЕ требуется
@@ -158,6 +154,20 @@ class Supervisor:
         conf = 100 * (0.6 * min(abs(score) / 0.8, 1) + 0.4 * (gate + 1) / 2)
         if conf < cfg.min_confidence:
             return None, "низкая уверенность"
+        # Final data gate: only aligned live candles from three independent exchanges pass.
+        try:
+            from v2.trade_intelligence.providers.source_profiles import fetch_crypto_consensus
+            async with self.consensus_semaphore:
+                collection = await asyncio.wait_for(
+                    asyncio.to_thread(fetch_crypto_consensus, sym, cfg.tf, 300, 0.15, 40),
+                    timeout=50,
+                )
+            if collection.report.status != "CONFIRMED":
+                return None, "расхождение или недостаток подтверждений котировок: " + collection.report.status
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            return None, f"источники котировок недоступны: {type(exc).__name__}"
         p = ctx.plan
         sig = Signal(sym, side, p["entry"], p["sl"], p["tp"], p["qty"], p["notional"], p["risk_usd"],
                      p["leverage"], p["rr"], conf, [(a.name, v) for a, v in act],
