@@ -17,7 +17,8 @@ class CollectionResult:
     report: ConsensusReport
     failures: tuple[FetchFailure, ...]
 
-def _fetch_one(adapter, provider_symbol: str, timeframe: str, limit: int):
+def _fetch_one(adapter, provider_symbol: str, timeframe: str, limit: int,
+               canonical_symbol: str | None = None):
     last_error = None
     for attempt in range(2):
         try:
@@ -25,7 +26,7 @@ def _fetch_one(adapter, provider_symbol: str, timeframe: str, limit: int):
                 fetched = adapter.fetch(provider_symbol, timeframe=timeframe, limit=limit)
             else:
                 fetched = adapter.fetch(provider_symbol, timeframe=timeframe)
-            return replace(fetched, symbol="BTC/USD")
+            return replace(fetched, symbol=canonical_symbol) if canonical_symbol else fetched
         except Exception as exc:
             last_error = exc
             if attempt == 0:
@@ -46,7 +47,7 @@ def fetch_btc_usd_consensus(timeframe: str = "1h", limit: int = 250,
     try:
         with ThreadPoolExecutor(max_workers=3, thread_name_prefix="market-feed") as pool:
             futures = {
-                pool.submit(_fetch_one, adapter, symbol, timeframe, limit):
+                pool.submit(_fetch_one, adapter, symbol, timeframe, limit, "BTC/USD"):
                 (adapter, getattr(adapter, "name", type(adapter).__name__))
                 for adapter, symbol in adapters
             }
