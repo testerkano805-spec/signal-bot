@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRADE ECHO · Monthly Journal</title>
+<style>
+:root{color-scheme:dark;--bg:#090d14;--panel:#111925;--line:#243143;--muted:#8492a6;--text:#eaf0f8;--green:#31c48d;--red:#f06a70;--gold:#e6bd65}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}
+main{max-width:1440px;margin:auto;padding:34px 28px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:17px;letter-spacing:.24em;margin:0;font-weight:800}.month{font-size:13px;color:var(--muted);letter-spacing:.14em;margin-top:9px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);padding:6px 10px;border-radius:99px;color:var(--muted);font-size:10px;letter-spacing:.12em}.live{color:var(--green);border-color:#24644e}
+.hero{margin:32px 0 20px;padding:26px 28px;background:linear-gradient(130deg,#121d2a,#101722 65%,#17212d);border:1px solid var(--line);border-radius:16px}
+.k{color:var(--muted);font-size:10px;letter-spacing:.18em;text-transform:uppercase}.pnl{font-size:clamp(38px,7vw,68px);font-weight:650;letter-spacing:-.05em;margin:5px 0}.sub{color:var(--muted);font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 28px}.metric,.day,.weekly{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.metric strong{display:block;font-size:22px;margin-top:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}.cal-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.cal-head h2{font-size:13px;letter-spacing:.14em}
+.calendar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.dow{font-size:10px;color:var(--muted);letter-spacing:.14em;padding:0 5px 3px}.day{min-height:102px}.day .date{font-size:11px;color:var(--muted)}.day .amount{font-size:17px;font-weight:650;margin-top:12px}.day .count{font-size:10px;color:var(--muted)}.positive{color:var(--green)}.negative{color:var(--red)}.zero{color:var(--muted)}
+.weekly h2{font-size:12px;letter-spacing:.14em;margin:0 0 12px}.week{padding:14px 0;border-bottom:1px solid var(--line)}.week:last-child{border:0}.week strong{font-size:19px;display:block;margin:4px 0}.wl{color:var(--muted);font-size:11px}
+footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+@media(max-width:850px){main{padding:22px 14px}.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.calendar{gap:6px}.day{padding:10px;min-height:88px}.day .amount{font-size:14px}}
+@media(max-width:440px){.calendar{grid-template-columns:repeat(5,minmax(0,1fr))}.day{padding:7px;min-height:78px}.day .count{font-size:9px}.day .amount{font-size:12px}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>TRADE ECHO</h1><div class="month" id="month">MONTHLY PERFORMANCE · PILOT</div></div>
+<div class="pills"><span class="pill live">● LIVE DATA</span><span class="pill">MONTHLY</span><span class="pill">COPY TRADING</span><span class="pill">BROKER VERIFIED · PENDING</span></div></header>
+<section class="hero"><div class="k">MONTHLY P/L</div><div class="pnl zero" id="pnl">—</div><div class="sub" id="period">No verified trade records loaded</div></section>
+<section class="metrics">
+<div class="metric"><div class="k">TRADES</div><strong id="trades">0</strong></div>
+<div class="metric"><div class="k">AVG HOLD TIME</div><strong id="hold">—</strong></div>
+<div class="metric"><div class="k">PROFIT FACTOR</div><strong id="pf">—</strong></div>
+<div class="metric"><div class="k">BEST DAY</div><strong id="best">—</strong></div></section>
+<div class="layout"><section><div class="cal-head"><h2>DAILY PERFORMANCE · MON–FRI</h2><div class="sub">Closed trades only</div></div>
+<div class="calendar" id="calendar"></div></section><aside class="weekly"><h2>WEEKLY P/L</h2><div id="weeks" class="sub">No verified records</div></aside></div>
+<footer><strong>Every signal verified. Every trade attributed.</strong><span>Past performance is not indicative of future results. Data shown only when sourced from verified trade records. Not financial advice.</span></footer>
+</main>
+<script>
+/* Replace window.TRADE_ECHO_DATA with verified closed-trade records from the journal API.
+   Schema: [{closed_at:"2026-05-04T12:00:00Z",pnl_usd:120,hold_minutes:75,status:"verified"}] */
+const trades=Array.isArray(window.TRADE_ECHO_DATA)?window.TRADE_ECHO_DATA:[];
+const month=new Date();const year=month.getFullYear(),m=month.getMonth();
+const fmt=n=>(n<0?"−":"+")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const valid=trades.filter(t=>t.status==="verified"&&Number.isFinite(Number(t.pnl_usd))&&Number.isFinite(Date.parse(t.closed_at)));
+const inMonth=valid.filter(t=>{const d=new Date(t.closed_at);return d.getFullYear()===year&&d.getMonth()===m});
+const sum=a=>a.reduce((s,t)=>s+Number(t.pnl_usd),0);
+document.querySelector("#month").textContent=month.toLocaleString("en-US",{month:"long",year:"numeric"}).toUpperCase()+" · PILOT";
+const total=sum(inMonth),p=document.querySelector("#pnl");p.textContent=inMonth.length?fmt(total):"—";p.className="pnl "+(total>0?"positive":total<0?"negative":"zero");
+document.querySelector("#period").textContent=inMonth.length?inMonth.length+" verified closed trades":"No verified trade records loaded";
+document.querySelector("#trades").textContent=inMonth.length;
+const holds=inMonth.map(t=>Number(t.hold_minutes)).filter(Number.isFinite);
+document.querySelector("#hold").textContent=holds.length?Math.round(holds.reduce((a,b)=>a+b,0)/holds.length)+"m":"—";
+const gp=sum(inMonth.filter(t=>t.pnl_usd>0)),gl=-sum(inMonth.filter(t=>t.pnl_usd<0));
+document.querySelector("#pf").textContent=gl>0?(gp/gl).toFixed(2):(gp>0?"∞":"—");
+const daily={};inMonth.forEach(t=>{const d=new Date(t.closed_at).toISOString().slice(0,10);daily[d]??=[];daily[d].push(t)});
+const daySums=Object.entries(daily).map(([d,a])=>({d,p:sum(a)})).sort((a,b)=>b.p-a.p);
+document.querySelector("#best").textContent=daySums.length?fmt(daySums[0].p):"—";
+const first=new Date(year,m,1),last=new Date(year,m+1,0),cal=document.querySelector("#calendar");
+["MON","TUE","WED","THU","FRI"].forEach(x=>{const e=document.createElement("div");e.className="dow";e.textContent=x;cal.append(e)});
+const mondayOffset=(first.getDay()+6)%7;for(let i=0;i<mondayOffset;i++){const e=document.createElement("div");cal.append(e)}
+for(let day=1;day<=last.getDate();day++){const date=new Date(year,m,day),key=date.toISOString().slice(0,10),a=daily[key]||[],v=sum(a),dow=(date.getDay()+6)%7;
+ if(dow>4)continue;const e=document.createElement("div");e.className="day";e.innerHTML='<div class="date">'+String(day).padStart(2,"0")+'</div><div class="amount '+(a.length?(v>=0?"positive":"negative"):"zero")+'">'+(a.length?fmt(v):"—")+'</div><div class="count">'+a.length+' trades</div>';cal.append(e)}
+const groups={};inMonth.forEach(t=>{const d=new Date(t.closed_at),monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));const key=monday.toISOString().slice(0,10);groups[key]??=[];groups[key].push(t)});
+const weeks=document.querySelector("#weeks");weeks.innerHTML="";Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,a],i)=>{const wins=a.filter(t=>t.pnl_usd>0).length,loss=a.filter(t=>t.pnl_usd<0).length,v=sum(a),e=document.createElement("div");e.className="week";e.innerHTML='<div class="k">WEEK '+(i+1)+'</div><strong class="'+(v>=0?"positive":"negative")+'">'+fmt(v)+'</strong><div class="wl">'+wins+' W / '+loss+' L</div>';weeks.append(e)});
+if(!inMonth.length)weeks.textContent="No verified records";
+</script></body></html>
