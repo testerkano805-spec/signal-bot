@@ -66,3 +66,7 @@ if signal.direction in ("BUY", "SELL"):
     # Only now render and send the PNG card.
     ...
 ```
+
+
+## Legacy Telegram supervisor integration
+The existing `bot/supervisor.py` now sends the dark V2 PNG card through its existing Telegram `send_photo` transport, with the previous chart retained as a fallback. Signal evaluation is fail-closed: a scanned symbol must carry an explicit per-symbol `consensus_report.status == "CONFIRMED"`; the current Binance-only scanner does not supply that report, so it will not emit signals until the live multi-provider bridge is wired. This is intentional and prevents single-source signals from bypassing the new rule.
