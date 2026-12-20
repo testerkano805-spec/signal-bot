@@ -27,7 +27,7 @@ class NewsAgent(Agent):
     name = "Новости"
     role = "RSS-заголовки (12 ч) + индекс страха и жадности"
     weight = 0.6
-    critical = False     # нет новостей — идём дальше, но с пониманием, что слепы
+    critical = True      # news feed unavailable => fail closed, do not issue a signal
 
     def __init__(self, cfg):
         self.cfg = cfg
@@ -38,11 +38,13 @@ class NewsAgent(Agent):
         if time.time() - ts < 600:
             return items, fng
         items, fng = [], None
+        feeds_ok = 0
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as s:
             for url in FEEDS:
                 try:
                     async with s.get(url, headers={"User-Agent": "Mozilla/5.0"}) as r:
                         root = ET.fromstring(await r.text())
+                    feeds_ok += 1
                     for it in root.iter("item"):
                         title = (it.findtext("title") or "").lower()
                         try:
@@ -58,8 +60,8 @@ class NewsAgent(Agent):
                     fng = int((await r.json())["data"][0]["value"])
             except Exception:
                 pass
-        if not items and fng is None:
-            raise RuntimeError("новостные источники недоступны")
+        if feeds_ok == 0:
+            raise RuntimeError("все новостные RSS-источники недоступны")
         self._cache = (time.time(), items, fng)
         return items, fng
 
