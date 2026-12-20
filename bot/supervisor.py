@@ -120,6 +120,9 @@ class Supervisor:
         bars = await self.run("Данные", self.provider.load(sym, [cfg.tf, cfg.htf], 1000))
         if not bars or len(bars[cfg.tf].c) < 300 or len(bars[cfg.htf].c) < 210:
             return None, "нет данных"
+        # Fail closed: the legacy Binance-only feed is not a three-provider consensus.
+        # Keep signal emission disabled until a per-symbol CONFIRMED report is wired here.
+        return None, "нет подтверждённого консенсуса трёх источников котировок"
         ctx = Ctx(sym, bars, cfg, price=float(bars[cfg.tf].c[-1]), qv=item["qv"], btc=btc, account=self.account)
 
         # 1) аналитики: оценивают направление; единогласия НЕ требуется
