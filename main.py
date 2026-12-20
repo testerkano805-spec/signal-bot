@@ -57,7 +57,7 @@ async def amain(args):
         if args.once:
             await hub.once()
             return
-        await tg.set_menu_commands()\n        await tg.send_photo(render_card(), "TRADE ECHO · Главное меню", markup=hub._keyboard("menu"))
+        identity = await tg.get_me()\n        if identity:\n            print('Telegram bot connected: @' + identity.get('username', 'unknown'))\n        await tg.set_menu_commands()\n        await tg.send_photo(render_card(), "TRADE ECHO · Главное меню", markup=hub._keyboard("menu"))
         runner = await start_web()
         try:
             await asyncio.gather(hub.run(), keepalive())
