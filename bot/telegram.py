@@ -25,6 +25,15 @@ class Telegram:
             print("кнопки:", [b.get("text") for row in markup["inline_keyboard"] for b in row])
         print()
 
+    async def set_menu_commands(self):
+        """Expose only the supported entry points in Telegram's command menu."""
+        if self.dry: return
+        s = await self._session()
+        body = {"commands":[{"command":"start","description":"Открыть главное меню"},{"command":"menu","description":"Открыть главное меню"}]}
+        async with s.post(self.base + "/setMyCommands", json=body) as r:
+            if r.status != 200:
+                print("telegram setMyCommands error", r.status, await r.text())
+
     async def send(self, text, chat_id=None, markup=None):
         chat_id = chat_id or self.chat_id
         if self.dry or not chat_id:
