@@ -11,6 +11,11 @@ def series(provider, close, offset=0):
     return MarketSeries(provider, "BTC/USDT", "1h", rows, NOW)
 
 class ConsensusTests(unittest.TestCase):
+    def test_normalizes_common_crypto_symbols(self):
+        from trade_intelligence.providers.source_profiles import normalize_crypto_symbol
+        self.assertEqual(normalize_crypto_symbol("BTCUSDT"), "BTC/USDT")
+        self.assertEqual(normalize_crypto_symbol("ETH/USD"), "ETH/USD")
+
     def test_consensus_within_tolerance(self):
         report=compare_sources([series("one",100),series("two",100.05),series("three",99.98)],
                                tolerance_pct=.15,now=NOW)
