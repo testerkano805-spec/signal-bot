@@ -1,33 +1,34 @@
 # Trade Intelligence Bot V2 — TASKS
 
-## Completed in this branch
-- [x] Created isolated branch trade-intelligence-v2; existing main branch was not modified.
-- [x] Added V2 analysis package under v2/ without replacing legacy project files.
-- [x] Added 35 transparent strategy rule families.
-- [x] Added evidence-consensus gate with NO_TRADE blockers.
-- [x] Added historical bootstrap scenario engine.
-- [x] Added Asia/Tashkent timezone utility.
-- [x] Added initial unit tests; local run: 10 passed, 0 failed.
-- [x] Added environment template with blank secret placeholders only.
+## Completed
+- [x] Isolated V2 package on branch trade-intelligence-v2; legacy main branch preserved.
+- [x] Added 35 transparent strategy rule families and evidence-based NO_TRADE gate.
+- [x] Added historical bootstrap scenario engine and Asia/Tashkent clock.
+- [x] Added CCXT adapters for Kraken and Coinbase Exchange plus Yahoo Finance adapter.
+- [x] Added candle validation, timestamp alignment, median-price deviation checks, and consensus statuses.
+- [x] Added deterministic unit tests for provider validation and consensus.
+- [x] Changed BTC/USD collection to concurrent provider requests.
+- [x] Added opt-in live integration check requiring all three providers and CONFIRMED consensus.
+- [x] Added scheduled and manually triggerable GitHub Actions live-check job.
 
-## Next engineering tasks
-- [x] Added CCXT and Yahoo Finance OHLCV adapters with strict structural validation.\n- [x] Added Kraken + Coinbase Exchange + Yahoo BTC/USD source profile with canonical symbol normalization.\n- [x] Added aligned-candle median deviation checks and CONFIRMED / DISAGREEMENT / INSUFFICIENT outcomes.\n- [x] Added stale fetch, stale candle, duplicate timestamp, OHLC bounds, gap, source uniqueness and timestamp alignment rejection.\n- [x] Added deterministic provider-consensus unit tests.\n- [ ] Run GitHub Actions and verify live provider API reachability / source timestamp alignment; this environment has not yet confirmed a real-time fetch.
-- [ ] Connect at least three legally accessible market-data sources; keep MT5 as a separate terminal/bridge integration and do not label TradingView as a data feed without a supported API.
-- [ ] Add cross-source price consistency checks and provider health status.
-- [ ] Add real multi-timeframe strategy inputs; remove proxy labels once separate timeframe candles are supplied.
-- [ ] Add event/news calendar ingestion and impact veto rules.
+## Pending verification and next tasks
+- [ ] Confirm a successful GitHub Actions unit-test run on this branch.
+- [ ] Confirm a successful live GitHub Actions run with three valid providers and aligned candles.
+- [ ] Calibrate provider deviation tolerances per instrument and session using observed data.
+- [ ] Add provider health metrics, retry/backoff, and explicit timeout handling tests.
+- [ ] Add multi-timeframe strategy inputs.
+- [ ] Add economic calendar/news ingestion and impact veto rules.
 - [ ] Add chronological walk-forward and out-of-sample backtesting with fees, spread, slippage, and conservative same-candle SL/TP handling.
-- [ ] Add scenario engine regime segmentation and calibration diagnostics; report distributions, not a single fabricated probability.
-- [ ] Add Telegram bot commands, signal cards, subscriptions, and user settings.
-- [ ] Add persistent PostgreSQL storage, idempotent signal tracking, TP/SL/timeout settlement, and audit trail.
-- [ ] Add trade journal web app and screenshot upload; OCR/vision must be explicitly validated before extracting numbers.
+- [ ] Add scenario engine regime segmentation and calibration diagnostics; report distributions, not fabricated probabilities.
+- [ ] Add Telegram commands and image-based signal cards.
+- [ ] Add persistent database, idempotent signal tracking, TP/SL settlement, and audit trail.
+- [ ] Add TRADE ECHO-style web journal and screenshot upload.
 - [ ] Add FX converter with source timestamp and fallback policy.
-- [ ] Add deployment configuration and health checks; verify actual 24/7 uptime only after deployment.
-- [ ] Add Render deployment after the Render connection is confirmed; otherwise keep deployment instructions and environment placeholders.
-- [ ] Add integration tests and operational monitoring.
+- [ ] Add deployment configuration, health checks, heartbeat, and reconnect monitoring.
+- [ ] Verify Render deployment only after access and service status are available.
 
 ## Release gates
 - No real-money order execution in V2 research release.
 - Never call evidence score a win probability.
-- No signal when data are stale, providers disagree materially, required strategy evidence is missing, or news/event veto is active.
-- Never claim an integration, test, deployment, or live bot response unless it was actually verified.
+- No signal when data are stale, providers disagree, required evidence is missing, or a news/event veto is active.
+- Never claim a test, live feed, deployment, or Telegram response unless actually verified.
