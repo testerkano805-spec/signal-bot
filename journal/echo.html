@@ -54,7 +54,7 @@ const daySums=Object.entries(daily).map(([d,a])=>({d,p:sum(a)})).sort((a,b)=>b.p
 document.querySelector("#best").textContent=daySums.length?fmt(daySums[0].p):"—";
 const first=new Date(year,m,1),last=new Date(year,m+1,0),cal=document.querySelector("#calendar");
 ["MON","TUE","WED","THU","FRI"].forEach(x=>{const e=document.createElement("div");e.className="dow";e.textContent=x;cal.append(e)});
-const mondayOffset=(first.getDay()+6)%7;for(let i=0;i<mondayOffset;i++){const e=document.createElement("div");cal.append(e)}
+const mondayOffset=first.getDay()===0?0:first.getDay()-1;for(let i=0;i<mondayOffset;i++){const e=document.createElement("div");cal.append(e)}
 for(let day=1;day<=last.getDate();day++){const date=new Date(year,m,day),key=date.toISOString().slice(0,10),a=daily[key]||[],v=sum(a),dow=(date.getDay()+6)%7;
  if(dow>4)continue;const e=document.createElement("div");e.className="day";e.innerHTML='<div class="date">'+String(day).padStart(2,"0")+'</div><div class="amount '+(a.length?(v>=0?"positive":"negative"):"zero")+'">'+(a.length?fmt(v):"—")+'</div><div class="count">'+a.length+' trades</div>';cal.append(e)}
 const groups={};inMonth.forEach(t=>{const d=new Date(t.closed_at),monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));const key=monday.toISOString().slice(0,10);groups[key]??=[];groups[key].push(t)});
