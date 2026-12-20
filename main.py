@@ -7,7 +7,7 @@ from bot.config import load_config, make_profiles
 from bot.data import BinanceProvider, DemoProvider
 from bot.storage import Store
 from bot.telegram import Telegram
-from bot.hub import Hub
+from bot.hub import Hub\nfrom bot.ui import render_card
 
 
 async def start_web():
@@ -57,7 +57,7 @@ async def amain(args):
         if args.once:
             await hub.once()
             return
-        await tg.send("🤖 Бот запущен. Режимы: " + ", ".join(modes) + ". /status — кто как работает, /help — команды.")
+        await tg.set_menu_commands()\n        await tg.send_photo(render_card(), "TRADE ECHO · Главное меню", markup=hub._keyboard("menu"))
         runner = await start_web()
         try:
             await asyncio.gather(hub.run(), keepalive())
