@@ -17,8 +17,10 @@ def evaluate_strict_signal(symbol: str, timeframe: str, candles: list[Candle],
                            guards: SignalGuards, minimum_score: float = 70.0) -> Signal:
     signal = build_signal(symbol, candles, minimum_score=minimum_score)
     blockers = list(signal.blockers)
-    if signal.direction == "NO_TRADE":
-        return signal
+    if guards.consensus_status != "CONFIRMED":
+        blockers.append(f"Market data consensus is {guards.consensus_status}, not CONFIRMED")
+    if not guards.news_clear:
+        blockers.append("News/event veto is active or calendar status is unknown")
     closes = [c.close for c in candles]
     e20, e50 = ema(closes,20), ema(closes,50)
     if e20 is None or e50 is None:
@@ -31,17 +33,18 @@ def evaluate_strict_signal(symbol: str, timeframe: str, candles: list[Candle],
     vol_pct=(volatility/closes[-1]*100) if volatility and closes[-1] else 0
     if not guards.minimum_volatility_pct <= vol_pct <= guards.maximum_volatility_pct:
         blockers.append(f"Volatility filter failed: ATR%={vol_pct:.3f}")
-    if guards.consensus_status != "CONFIRMED":
-        blockers.append(f"Market data consensus is {guards.consensus_status}, not CONFIRMED")
-    if not guards.news_clear:
-        blockers.append("News/event veto is active or calendar status is unknown")
+    rr=0.0
     if signal.entry and signal.stop_loss and signal.take_profit:
-        rr=abs(signal.take_profit-signal.entry)/abs(signal.entry-signal.stop_loss)
+        risk=abs(signal.entry-signal.stop_loss)
+        rr=abs(signal.take_profit-signal.entry)/risk if risk else 0.0
         if rr < guards.minimum_rr:
             blockers.append(f"R:R {rr:.2f} below minimum {guards.minimum_rr:.2f}")
+    if signal.direction == "NO_TRADE" and not blockers:
+        blockers.append("Strategy engine did not produce an eligible direction")
     if blockers:
         return Signal(symbol,"NO_TRADE",signal.evidence_score,signal.votes,
-                      generated_at_utc=datetime.now(timezone.utc),blockers=blockers)
+                      generated_at_utc=datetime.now(timezone.utc),blockers=blockers,
+                      timeframe=timeframe,rr=rr)
     signal.timeframe=timeframe
-    signal.rr=abs(signal.take_profit-signal.entry)/abs(signal.entry-signal.stop_loss)
+    signal.rr=rr
     return signal
