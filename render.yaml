@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: trade-echo-telegram
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: MODES
+        value: swing,scalp
+      - key: MIN_CONFIDENCE
+        value: "70"
+      - key: MIN_RR
+        value: "1.8"
+      - key: MANAGED
+        value: "1"
