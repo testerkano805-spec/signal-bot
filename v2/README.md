@@ -36,3 +36,33 @@ print(result.failures)
 ```
 
 Yahoo Finance is an indicative research source and may be delayed, rate-limited, or incomplete. Do not treat it as an execution price. For symbols other than BTC/USD, define an explicit per-provider symbol map and verify that all quotes use the same base/quote convention before comparison.
+
+
+## Signal cards and TRADE ECHO journal
+
+- `trade_intelligence.rendering.render_signal_card(signal, candles, timeframe)` creates a dark PNG with BUY/SELL, ticker/timeframe, evidence score, R:R, candles, EMA20, ENTRY, SL and TP zones.
+- `trade_intelligence.pipeline.evaluate_strict_signal(..., SignalGuards(...))` fails closed unless trend, ATR% volatility band, minimum R:R, news clearance, and three-provider consensus are all valid. Unknown news status must be passed as `news_clear=False`.
+- The displayed confidence is a strategy evidence score, not a probability of profit or win rate.
+- `trade_intelligence.telegram_delivery.deliver_signal_photo(...)` sends the PNG using the existing Telegram object's `send_photo` method.
+- `journal/echo.html` is the dark TRADE ECHO monthly dashboard. It shows verified trades only when supplied through `window.TRADE_ECHO_DATA`; without a connected journal API it deliberately displays empty values rather than invented P/L.
+- No live broker verification, Telegram delivery, or journal API connection is claimed by these files alone.
+
+### Example strict gate call
+
+```python
+from trade_intelligence.pipeline import SignalGuards, evaluate_strict_signal
+
+signal = evaluate_strict_signal(
+    "BTC/USDT", "1h", candles,
+    SignalGuards(
+        consensus_status="CONFIRMED",
+        news_clear=True,  # only True after a successful calendar/news check
+        minimum_rr=1.8,
+        minimum_volatility_pct=0.10,
+        maximum_volatility_pct=5.0,
+    ),
+)
+if signal.direction in ("BUY", "SELL"):
+    # Only now render and send the PNG card.
+    ...
+```
