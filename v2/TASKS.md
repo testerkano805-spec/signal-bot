@@ -11,7 +11,7 @@
 - [x] Added environment template with blank secret placeholders only.
 
 ## Next engineering tasks
-- [x] Added initial CCXT exchange and Yahoo Finance candle adapters with OHLC/timestamp validation. Live API checks, symbol mapping, freshness and provider disagreement controls remain open.
+- [x] Added CCXT and Yahoo Finance OHLCV adapters with strict structural validation.\n- [x] Added Kraken + Coinbase Exchange + Yahoo BTC/USD source profile with canonical symbol normalization.\n- [x] Added aligned-candle median deviation checks and CONFIRMED / DISAGREEMENT / INSUFFICIENT outcomes.\n- [x] Added stale fetch, stale candle, duplicate timestamp, OHLC bounds, gap, source uniqueness and timestamp alignment rejection.\n- [x] Added deterministic provider-consensus unit tests.\n- [ ] Run GitHub Actions and verify live provider API reachability / source timestamp alignment; this environment has not yet confirmed a real-time fetch.
 - [ ] Connect at least three legally accessible market-data sources; keep MT5 as a separate terminal/bridge integration and do not label TradingView as a data feed without a supported API.
 - [ ] Add cross-source price consistency checks and provider health status.
 - [ ] Add real multi-timeframe strategy inputs; remove proxy labels once separate timeframe candles are supplied.
