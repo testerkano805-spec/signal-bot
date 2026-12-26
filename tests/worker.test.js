@@ -83,3 +83,57 @@ test("health endpoint does not require Telegram or database secrets", async () =
   const response = await worker.fetch(new Request("https://example.workers.dev/health"), {});
   assert.equal(response.status, 200);
 });
+
+test("duplicate Telegram update_id is acknowledged without repeating the command", async () => {
+  let claimCount = 0;
+  let telegramCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind(value) {
+          return {
+            async run() {
+              if (sql.startsWith("INSERT OR IGNORE INTO processed_updates")) {
+                claimCount += 1;
+                return { meta: { changes: claimCount === 1 ? 1 : 0 } };
+              }
+              return { meta: { changes: 0 } };
+            },
+            async all() { return { results: [] }; },
+          };
+        },
+        async run() { return { meta: { changes: 0 } }; },
+        async all() { return { results: [] }; },
+      };
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    telegramCalls += 1;
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), {
+      status: 200, headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const env = { DB: db, TELEGRAM_BOT_TOKEN: "test-token", TELEGRAM_WEBHOOK_SECRET: "expected-secret", OWNER_TELEGRAM_ID: "12345" };
+    const body = JSON.stringify({
+      update_id: 987654,
+      message: { text: "/balance", from: { id: 12345 }, chat: { id: 12345, type: "private" } },
+    });
+    const makeRequest = () => new Request("https://example.workers.dev/telegram/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "expected-secret" },
+      body,
+    });
+    const first = await worker.fetch(makeRequest(), env);
+    const second = await worker.fetch(makeRequest(), env);
+    assert.equal(first.status, 200);
+    assert.deepEqual(await first.json(), { ok: true });
+    assert.equal(second.status, 200);
+    assert.deepEqual(await second.json(), { ok: true, duplicate: true });
+    assert.equal(claimCount, 2);
+    assert.equal(telegramCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
