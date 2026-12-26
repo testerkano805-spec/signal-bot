@@ -61,3 +61,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_payout ON ledger(payout_id) WHERE pa
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_ledger_status ON ledger(status);
 CREATE INDEX IF NOT EXISTS idx_payouts_status ON payouts(status);
+
+-- Telegram retries the same update_id until it receives a successful response.
+-- Retain processed IDs for 30 days to make webhook command handling idempotent.
+CREATE TABLE IF NOT EXISTS processed_updates (
+  update_id INTEGER PRIMARY KEY,
+  received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_processed_updates_received_at ON processed_updates(received_at);
