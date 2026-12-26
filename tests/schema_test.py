@@ -23,6 +23,22 @@ db.execute("INSERT OR IGNORE INTO ledger(payout_id,entry_type,amount,currency,st
 assert db.execute("SELECT COUNT(*) FROM ledger WHERE payout_id=? AND entry_type='payout'", (payout_id,)).fetchone()[0] == 1
 assert not list(db.execute("PRAGMA foreign_key_check"))
 
+# Database-level lifecycle constraints: positive rewards and valid status transitions.
+try:
+    db.execute("INSERT INTO tasks(platform,title,reward_amount,reward_currency,estimated_minutes) VALUES('unu','Zero reward',0,'RUB',5)")
+    raise AssertionError("zero-value task was accepted by schema")
+except sqlite3.IntegrityError:
+    pass
+
+db.execute("INSERT INTO tasks(platform,title,reward_amount,reward_currency,estimated_minutes,status) VALUES('unu','Lifecycle test',25,'RUB',5,'available')")
+lifecycle_id = db.execute("SELECT id FROM tasks WHERE title='Lifecycle test'").fetchone()[0]
+assert db.execute("UPDATE tasks SET status='submitted' WHERE id=? AND status='in_progress'", (lifecycle_id,)).rowcount == 0
+assert db.execute("UPDATE tasks SET status='in_progress' WHERE id=? AND status='available'", (lifecycle_id,)).rowcount == 1
+assert db.execute("UPDATE tasks SET status='submitted' WHERE id=? AND status='in_progress'", (lifecycle_id,)).rowcount == 1
+assert db.execute("UPDATE tasks SET status='approved' WHERE id=? AND status='submitted'", (lifecycle_id,)).rowcount == 1
+assert db.execute("UPDATE tasks SET status='rejected' WHERE id=? AND status='submitted'", (lifecycle_id,)).rowcount == 0
+
+
 
 # Payout reservations cannot exceed confirmed earnings, including concurrent pending requests.
 db.execute("INSERT INTO ledger(entry_type,amount,currency,status,notes) VALUES('earning',100,'TST','confirmed','test earnings')")
