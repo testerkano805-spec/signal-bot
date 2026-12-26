@@ -152,6 +152,8 @@ test("owner export sends a JSON backup containing business tables", async () => 
   const db = {
     prepare(sql) {
       return {
+        bind() { return { async run() { return { meta: { changes: 1 } }; } }; },
+        async run() { return { meta: { changes: 0 } }; },
         async all() {
           if (sql.includes("FROM users")) return { results: [{ telegram_id: "12345" }] };
           if (sql.includes("FROM tasks")) return { results: [{ id: 1, title: "Test" }] };
