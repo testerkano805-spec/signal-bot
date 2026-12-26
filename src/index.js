@@ -416,6 +416,21 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, app: "EarnPilot", version: "0.1.0" });
+    if (url.pathname === "/ready") {
+      if (!env.DB) return json({ ok: false, app: "EarnPilot", error: "database_binding_missing" }, 503);
+      try {
+        const result = await env.DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('users','tasks','ledger','payouts','settings','processed_updates')"
+        ).all();
+        const present = new Set((result.results || []).map(row => row.name));
+        const required = ["users", "tasks", "ledger", "payouts", "settings", "processed_updates"];
+        const missing = required.filter(name => !present.has(name));
+        if (missing.length) return json({ ok: false, app: "EarnPilot", error: "schema_incomplete", missing }, 503);
+        return json({ ok: true, app: "EarnPilot", database: "ready" });
+      } catch {
+        return json({ ok: false, app: "EarnPilot", error: "database_unavailable" }, 503);
+      }
+    }
     if (url.pathname === "/") return new Response("EarnPilot Telegram backend is running.", { status: 200 });
     if (url.pathname !== "/telegram/webhook" || request.method !== "POST") return json({ error: "not_found" }, 404);
     if (!env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "webhook_not_configured" }, 503);
