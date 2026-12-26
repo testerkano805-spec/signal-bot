@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   platform TEXT NOT NULL CHECK(platform IN ('yandex_tasks','unu','sproutgigs')),
   title TEXT NOT NULL,
-  reward_amount REAL NOT NULL CHECK(reward_amount >= 0),
+  reward_amount REAL NOT NULL CHECK(reward_amount > 0),
   reward_currency TEXT NOT NULL DEFAULT 'RUB',
   estimated_minutes INTEGER NOT NULL DEFAULT 5 CHECK(estimated_minutes > 0),
   task_url TEXT,
