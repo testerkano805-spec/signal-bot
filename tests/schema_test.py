@@ -72,6 +72,31 @@ assert db.execute("SELECT COUNT(*) FROM ledger WHERE payout_id=? AND entry_type=
 db.execute(reserve_sql, ("unu", 55, "CAN", "wallet", "CAN", "CAN", "CAN", 55))
 assert db.execute("SELECT COUNT(*) FROM payouts WHERE currency='CAN' AND status='requested'").fetchone()[0] == 1
 
+# Payout state transitions are conditional and idempotent under retries.
+db.execute("INSERT INTO ledger(entry_type,amount,currency,status) VALUES('earning',25,'SENT','confirmed')")
+db.execute("INSERT INTO payouts(platform,amount,currency,method,status) VALUES('unu',10,'SENT','wallet','requested')")
+sent_id = db.execute("SELECT id FROM payouts WHERE currency='SENT'").fetchone()[0]
+assert db.execute("UPDATE payouts SET status='sent' WHERE id=? AND status='requested'", (sent_id,)).rowcount == 1
+assert db.execute("UPDATE payouts SET status='sent' WHERE id=? AND status='requested'", (sent_id,)).rowcount == 0
+assert db.execute("SELECT status FROM payouts WHERE id=?", (sent_id,)).fetchone()[0] == 'sent'
+
+# The balance currency set must include currencies present only in payout requests.
+db.execute("INSERT INTO payouts(platform,amount,currency,method,status) VALUES('unu',3,'ONLYPAYOUT','wallet','requested')")
+balance_sql = """
+WITH currencies AS (SELECT currency FROM ledger UNION SELECT currency FROM payouts),
+totals AS (
+ SELECT c.currency,
+ COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.currency=c.currency AND l.entry_type='earning' AND l.status='confirmed'),0) AS earned,
+ COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.currency=c.currency AND l.entry_type='payout' AND l.status='confirmed'),0) AS paid,
+ COALESCE((SELECT SUM(p.amount) FROM payouts p WHERE p.currency=c.currency AND p.status IN ('requested','sent')),0) AS reserved
+ FROM currencies c
+)
+SELECT currency,earned,paid,reserved FROM totals ORDER BY currency
+"""
+balance = {row[0]: row[1:] for row in db.execute(balance_sql)}
+assert balance["ONLYPAYOUT"] == (0, 0, 3)
+assert balance["SENT"] == (25, 0, 10)
+
 print("D1/SQLite schema checks passed")
 
 # Telegram webhook delivery deduplication is durable and update IDs are unique.
