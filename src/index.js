@@ -293,8 +293,8 @@ async function command(env, message) {
       await send(env, chatId, r.meta.changes ? `Задание #${id} отмечено отклонённым.` : "Не найдено отправленное задание с таким ID.");
     } else if (action === "received") {
       const reference = tail.trim().replace(/^\|/, "").trim();
-      if (!reference) {
-        await send(env, chatId, "Для подтверждения получения укажи reference/txid: <code>/received ID | transaction-reference</code>.");
+      if (!reference || reference.length > 200 || /[\\u0000-\\u001f\\u007f]/.test(reference)) {
+        await send(env, chatId, "Укажи reference/txid длиной 1–200 символов без управляющих символов: <code>/received ID | transaction-reference</code>.");
         return;
       }
       const payout = await env.DB.prepare("SELECT id FROM payouts WHERE id=? AND status='sent'").bind(taskId).first();
@@ -318,8 +318,9 @@ async function command(env, message) {
     const platform = normalizePlatform(platformInput);
     const amount = parseMoney(amountInput);
     const currency = String(currencyInput || "").toUpperCase();
-    if (!platform || amount === null || amount <= 0 || !/^[A-Z]{3,8}$/.test(currency) || !method) {
-      await send(env, chatId, "Формат: <code>/payout UNU | 1000 | RUB | USDT TRC20</code>. Сумма должна быть больше нуля.");
+    if (!platform || amount === null || amount <= 0 || !Number.isFinite(amount) || !/^[A-Z]{3,8}$/.test(currency) ||
+        !method || method.length > 80 || /[\\u0000-\\u001f\\u007f]/.test(method)) {
+      await send(env, chatId, "Формат: <code>/payout UNU | 1000 | RUB | USDT TRC20</code>. Сумма должна быть положительной; способ выплаты — 1–80 символов без управляющих символов.");
       return;
     }
     // Atomic INSERT ... SELECT prevents concurrent requests from reserving more than the confirmed balance.
