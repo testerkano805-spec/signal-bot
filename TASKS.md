@@ -51,6 +51,7 @@ Original `main` branch remains unchanged.
 - [ ] Test payout lifecycle against a live wallet and reconcile actual receipt.
 - [x] Add platform eligibility notes and configurable task filters.
 - [x] Add owner-only JSON export for users, tasks, ledger, payouts and settings; document retention policy and preserve financial history.
+- [x] Read all exported business tables through one D1 batch transaction to avoid cross-table time skew in a backup.
 - [x] Add offline, non-destructive JSON backup validator using an isolated SQLite database; reject truncated exports, unknown columns and broken foreign keys.
 - [x] Add validator regression tests to CI; verify backups without touching production D1.
 - [x] Harden manual Cloudflare deployment: validate secret formats and D1 binding, serialize releases, verify Worker health, and check Telegram webhook registration response.
