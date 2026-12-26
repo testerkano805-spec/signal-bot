@@ -56,6 +56,8 @@ async function command(env, message) {
   const userId = String(message.from?.id ?? "");
   const text = String(message.text || "").trim();
   if (!chatId || !text.startsWith("/")) return;
+  // Owner operations are accepted only in a private chat.
+  if (message.chat?.type !== "private") return;
   const [rawCmd, ...rest] = text.split(/\s+/);
   const cmd = rawCmd.split("@")[0].toLowerCase();
 
@@ -150,7 +152,7 @@ async function command(env, message) {
     } else if (action === "submit") {
       const fields = tail.trim().replace(/^\|/, "").split("|").map(x => x.trim());
       const [evidence, notes] = fields;
-      const r = await env.DB.prepare("UPDATE tasks SET status='submitted',evidence_url=?,notes=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('in_progress','available')").bind(evidence || null, notes || null, taskId).run();
+      const r = await env.DB.prepare("UPDATE tasks SET status='submitted',evidence_url=?,notes=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='in_progress'").bind(evidence || null, notes || null, taskId).run();
       await send(env, chatId, r.meta.changes ? `Задание #${id}: отправка отмечена. Проверь фактический статус на платформе.` : "Нельзя отметить отправку: проверь ID и статус задания.");
     } else if (action === "approve") {
       const task = await env.DB.prepare("SELECT * FROM tasks WHERE id=? AND status='submitted'").bind(taskId).first();
@@ -169,13 +171,21 @@ async function command(env, message) {
       await send(env, chatId, r.meta.changes ? `Задание #${id} отмечено отклонённым.` : "Не найдено отправленное задание с таким ID.");
     } else if (action === "received") {
       const reference = tail.trim().replace(/^\|/, "").trim();
-      const payout = await env.DB.prepare("SELECT * FROM payouts WHERE id=? AND status='sent'").bind(taskId).first();
-      if (!payout) { await send(env, chatId, "Не найдена выплата со статусом sent. Сначала зарегистрируй её."); return; }
-      await env.DB.batch([
-        env.DB.prepare("UPDATE payouts SET status='received',external_reference=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sent'").bind(reference || null, taskId),
+      if (!reference) {
+        await send(env, chatId, "Для подтверждения получения укажи reference/txid: <code>/received ID | transaction-reference</code>.");
+        return;
+      }
+      const payout = await env.DB.prepare("SELECT id FROM payouts WHERE id=? AND status='sent'").bind(taskId).first();
+      if (!payout) { await send(env, chatId, "Не найдена выплата со статусом sent. Возможно, она уже обработана."); return; }
+      const receipt = await env.DB.batch([
+        env.DB.prepare("UPDATE payouts SET status='received',external_reference=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sent'").bind(reference, taskId),
         env.DB.prepare("INSERT OR IGNORE INTO ledger(payout_id,entry_type,amount,currency,status,reference,notes) SELECT id,'payout',amount,currency,'confirmed',external_reference,'Фактическое получение подтверждено владельцем' FROM payouts WHERE id=? AND status='received'").bind(taskId),
       ]);
-      await send(env, chatId, `Выплата #${id} отмечена как фактически полученная. Укажи reference/txid для аудита.`);
+      if (!receipt?.[0]?.meta?.changes) {
+        await send(env, chatId, "Выплата уже обработана; повторное списание не выполнено.");
+        return;
+      }
+      await send(env, chatId, `Получение выплаты #${id} подтверждено и записано в журнал с reference ${escapeHtml(reference)}.`);
     }
     return;
   }
