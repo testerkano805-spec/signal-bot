@@ -267,14 +267,8 @@ export default {
       if (update.message) await command(env, update.message);
       return json({ ok: true });
     } catch (error) {
-      // Release a failed claim so Telegram's retry can safely attempt it again.
-      if (claimedUpdateId !== null) {
-        try {
-          await env.DB.prepare("DELETE FROM processed_updates WHERE update_id=?").bind(claimedUpdateId).run();
-        } catch (releaseError) {
-          console.error("webhook_claim_release_error", releaseError?.message || releaseError);
-        }
-      }
+      // Keep the claim even if Telegram delivery fails: a command may already have
+      // committed a D1 mutation. The owner can safely retry the command manually.
       console.error("webhook_error", error?.message || error);
       return json({ ok: false }, 500);
     }
