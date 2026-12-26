@@ -35,6 +35,7 @@ Original `main` branch remains unchanged.
 - [x] Fix `/balance` currency enumeration so payout-only currencies and their reserved amounts are visible.
 - [x] Add regression coverage for payout transition idempotency and payout-only balance currencies.
 - [x] Execute generated recovery SQL in isolated SQLite tests, including SQL-injection-shaped text values, dependency ordering, row counts, FK checks and integrity checks.
+- [x] Harden payout input boundaries: reject control characters and oversized payout methods/references before database mutation; add webhook-level regression tests.
 - [ ] Review webhook delivery failure/retry behavior and add explicit command-level regression coverage.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
