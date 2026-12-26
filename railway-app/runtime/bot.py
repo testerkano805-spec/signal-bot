@@ -90,10 +90,10 @@ def health():
  HTTPServer(("0.0.0.0",int(os.getenv("PORT","8080"))),H).serve_forever()
 def main():
  threading.Thread(target=health,daemon=False).start()
- token=os.getenv("TELEGRAM_BOT_TOKEN")
- if not token:log.error("TELEGRAM_BOT_TOKEN missing; polling disabled");return
  db()
  for p in public_sources():log.info("source=%s status=%s url=%s",p["title"],p["status"],p["url"])
+ token=os.getenv("TELEGRAM_BOT_TOKEN")
+ if not token:log.error("TELEGRAM_BOT_TOKEN missing; polling disabled");return
  app=Application.builder().token(token).build()
  for name,fn in [("start",start),("tasks",tasks),("draft",make_draft),("paid",paid),("payments",payments)]:app.add_handler(CommandHandler(name,fn))
  app.add_handler(CallbackQueryHandler(decision,pattern="^[ar]:"))
