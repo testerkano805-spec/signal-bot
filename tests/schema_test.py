@@ -7,7 +7,7 @@ db.execute("PRAGMA foreign_keys = ON")
 db.executescript(schema)
 
 tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-assert {"users", "tasks", "ledger", "payouts", "settings"} <= tables
+assert {"users", "tasks", "ledger", "payouts", "settings", "processed_updates"} <= tables
 
 db.execute("INSERT INTO tasks(platform,title,reward_amount,reward_currency,estimated_minutes,status) VALUES('unu','Schema test',150,'RUB',5,'submitted')")
 task_id = db.execute("SELECT id FROM tasks").fetchone()[0]
@@ -62,3 +62,14 @@ assert db.execute("SELECT COUNT(*) FROM payouts WHERE status='requested'").fetch
 assert db.execute("SELECT amount FROM payouts WHERE status='requested' AND currency='TST'").fetchone()[0] == 30
 
 print("D1/SQLite schema checks passed")
+
+# Telegram webhook delivery deduplication is durable and update IDs are unique.
+db.execute("INSERT INTO processed_updates(update_id) VALUES(987654)")
+try:
+    db.execute("INSERT INTO processed_updates(update_id) VALUES(987654)")
+    raise AssertionError("duplicate Telegram update_id was accepted")
+except sqlite3.IntegrityError:
+    pass
+db.execute("DELETE FROM processed_updates WHERE received_at < datetime('now','-30 days')")
+assert db.execute("SELECT COUNT(*) FROM processed_updates WHERE update_id=987654").fetchone()[0] == 1
+
