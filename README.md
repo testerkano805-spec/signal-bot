@@ -34,7 +34,7 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/reject ID`
 - `/balance` — confirmed earnings, received payouts, reserved requests and available balance by currency
 - `/payout platform | amount | currency | method`
-- `/sent ID`
+- `/sent ID` — mark a requested payout as sent using a validated ID; its balance reservation remains active until `/received`
 - `/cancelpayout ID` — cancel a payout request before it has been sent
 - `/received ID | transaction reference` — only after money actually arrives
 - `/stats`
@@ -59,7 +59,7 @@ Use `/export` in the owner's private Telegram chat to receive a JSON export of u
 
 Prepare a reviewed recovery SQL file with `python3 scripts/prepare_restore.py earnpilot-backup.json --schema schema.sql --output restore.sql`. This validates the backup against the current schema in an isolated in-memory SQLite database, checks foreign keys and integrity, then emits INSERT-only SQL in dependency order. It never connects to D1 or executes SQL. Truncated exports, unknown columns and broken references are rejected. The operational `processed_updates` table is intentionally excluded.
 
-**Recovery safety:** use only a newly-created, empty, isolated recovery database with the matching schema. Inspect the generated SQL and expected row counts before importing. Never run it against production or a database containing existing records. INSERT constraints fail on colliding records rather than overwriting them. Preparing SQL does not mean that an import or production recovery has occurred.
+**Recovery safety:** use only a newly-created, empty, isolated recovery database with the matching schema. Inspect the generated SQL and expected row counts before importing. Never run it against production or a database containing existing records. INSERT constraints fail on colliding records rather than overwriting them. The CI recovery test executes the generated SQL only against a newly-created temporary SQLite database, then compares exact row counts and runs `PRAGMA foreign_key_check` and `PRAGMA integrity_check`. It includes SQL-injection-shaped strings to verify they remain inert data. Preparing or testing an isolated import does not mean that a production import or recovery has occurred.
 
 Store backups securely because they contain account identifiers and financial/task records. Processed Telegram update IDs older than 30 days are cleaned up; task and financial records are not automatically deleted.
 
