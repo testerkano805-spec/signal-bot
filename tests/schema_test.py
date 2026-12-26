@@ -42,6 +42,7 @@ db.execute("UPDATE payouts SET status='sent' WHERE status='requested'")
 db.execute("UPDATE payouts SET status='received',external_reference='test-tx' WHERE status='sent'")
 db.execute("INSERT OR IGNORE INTO ledger(payout_id,entry_type,amount,currency,status,reference) SELECT id,'payout',amount,currency,'confirmed',external_reference FROM payouts WHERE status='received'")
 db.execute(reserve_sql, ("unu", 30, "TST", "wallet", "TST", "TST", "TST", 30))
-assert db.execute("SELECT COUNT(*) FROM payouts WHERE status='requested'").fetchone()[0] == 2
+assert db.execute("SELECT COUNT(*) FROM payouts WHERE status='requested'").fetchone()[0] == 1
+assert db.execute("SELECT amount FROM payouts WHERE status='requested' AND currency='TST'").fetchone()[0] == 30
 
 print("D1/SQLite schema checks passed")
