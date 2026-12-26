@@ -250,8 +250,8 @@ test("payout request rejects control characters in method before reserving funds
     return new Response(JSON.stringify({ ok: true, result: { message_id: messages } }), { status: 200, headers: { "content-type": "application/json" } });
   };
   const db = { prepare(sql) {
-    return { bind() { return { async run() { if (sql.startsWith("INSERT INTO payouts")) reserveWrites += 1; return { meta: { changes: 1 }; } }; }; },
-      async run() { return { meta: { changes: 1 }; } } };
+    return { bind() { return { async run() { if (sql.startsWith("INSERT INTO payouts")) reserveWrites += 1; return { meta: { changes: 1 } } }; }; },
+      async run() { return { meta: { changes: 1 } } } };
   } };
   try {
     const request = new Request("https://example.workers.dev/telegram/webhook", {
