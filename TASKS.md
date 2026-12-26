@@ -26,6 +26,10 @@ Original `main` branch remains unchanged.
 - [x] Add safe recovery SQL preparation: offline validation and INSERT-only SQL generation without D1 connection or mutation.
 - [x] Add recovery tests for dependency order, SQL escaping, truncation, unknown columns and broken foreign keys.
 - [ ] Execute generated SQL only in a fresh isolated SQLite recovery database and verify row counts/integrity.
+- [x] Add `/task ID` detailed task inspection for status, reward rate, timestamps, links and notes.
+- [x] Add `/canceltask ID` with a strict available-only transition; started/submitted work cannot be cancelled through this command.
+- [x] Add `/history [N]` for recent financial ledger entries, capped at 50 rows.
+- [x] Add `/payouts` to inspect payout status, method, reference and timestamps.
 - [ ] Review payout reconciliation, webhook retry and command edge cases; add race-condition regression tests where needed.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
