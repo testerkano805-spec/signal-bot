@@ -358,9 +358,21 @@ async function command(env, message) {
   }
 
   if (cmd === "/balance") {
-    const { results } = await env.DB.prepare("SELECT currency,SUM(CASE WHEN entry_type='earning' AND status='confirmed' THEN amount WHEN entry_type='payout' AND status='confirmed' THEN -amount ELSE 0 END) AS total FROM ledger GROUP BY currency").all();
-    const lines = (results || []).map(x => `${x.currency}: ${Number(x.total || 0).toFixed(2)}`);
-    await send(env, chatId, lines.length ? lines.join("\n") : "Подтверждённых начислений пока нет.");
+    const { results } = await env.DB.prepare(
+      "SELECT currency," +
+      "SUM(CASE WHEN entry_type='earning' AND status='confirmed' THEN amount ELSE 0 END) AS earned," +
+      "SUM(CASE WHEN entry_type='payout' AND status='confirmed' THEN amount ELSE 0 END) AS paid," +
+      "(SELECT COALESCE(SUM(p.amount),0) FROM payouts p WHERE p.currency=ledger.currency AND p.status IN ('requested','sent')) AS reserved " +
+      "FROM ledger GROUP BY currency ORDER BY currency"
+    ).all();
+    const lines = (results || []).map(x => {
+      const earned = Number(x.earned || 0), paid = Number(x.paid || 0), reserved = Number(x.reserved || 0);
+      return "<b>" + escapeHtml(x.currency) + "</b>\\nПодтверждено: " + earned.toFixed(2) +
+        "\\nПолучено выплатами: " + paid.toFixed(2) +
+        "\\nЗарезервировано: " + reserved.toFixed(2) +
+        "\\nДоступно: " + (earned - paid - reserved).toFixed(2);
+    });
+    await send(env, chatId, lines.length ? "<b>Баланс и резервы</b>\\n" + lines.join("\\n\\n") : "Подтверждённых начислений пока нет.");
     return;
   }
 
