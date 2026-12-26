@@ -23,6 +23,9 @@ Original `main` branch remains unchanged.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
+- [x] Add a fail-closed `/ready` endpoint that verifies the D1 binding and all required tables.
+- [x] Gate production deployment on both Worker liveness (`/health`) and database/schema readiness (`/ready`).
+- [x] Add regression tests for missing D1 binding, incomplete schema and database query failures.
 - [x] Add safe recovery SQL preparation: offline validation and INSERT-only SQL generation without D1 connection or mutation.
 - [x] Add recovery tests for dependency order, SQL escaping, truncation, unknown columns and broken foreign keys.
 - [x] Execute generated INSERT-only SQL in a fresh isolated SQLite recovery database; verify every table row count, foreign keys and SQLite integrity without touching production.
