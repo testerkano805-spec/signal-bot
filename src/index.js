@@ -32,8 +32,10 @@ async function sendBackup(env, chatId, backup) {
 
 async function exportBackup(env, chatId) {
   const tables = ["users", "tasks", "ledger", "payouts", "settings"];
-  const results = await Promise.all(tables.map(table =>
-    env.DB.prepare(`SELECT * FROM ${table} LIMIT 10001`).all()
+  // D1 batch runs the SELECT statements in one transaction so every table
+  // in the backup reflects the same committed database snapshot.
+  const results = await env.DB.batch(tables.map(table =>
+    env.DB.prepare(`SELECT * FROM ${table} LIMIT 10001`)
   ));
   const data = {};
   const truncated = [];
