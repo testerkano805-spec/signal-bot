@@ -16,6 +16,7 @@ Original `main` branch remains unchanged.
 - [x] Add idempotent task earning ledger constraint.
 - [x] Add idempotent payout ledger constraint.
 - [x] Add domain and Worker endpoint tests.
+- [x] Add SQLite/D1 schema integrity and idempotency test.
 - [x] Add GitHub Actions CI workflow.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
