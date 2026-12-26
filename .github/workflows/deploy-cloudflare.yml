@@ -3,6 +3,13 @@ name: Deploy EarnPilot to Cloudflare Workers
 on:
   workflow_dispatch:
 
+concurrency:
+  group: earnpilot-production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,14 +29,21 @@ jobs:
           TG_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TG_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
         run: |
+          set -euo pipefail
           for name in CF_API_TOKEN CF_ACCOUNT_ID CF_D1_ID TG_TOKEN TG_OWNER TG_WEBHOOK_SECRET TG_WEBHOOK_URL; do
             if [ -z "${!name}" ]; then echo "Missing GitHub Actions secret: $name"; exit 1; fi
           done
+          if ! [[ "$CF_D1_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "CLOUDFLARE_D1_DATABASE_ID must be a UUID"; exit 1; fi
+          if ! [[ "$TG_OWNER" =~ ^[0-9]+$ ]]; then echo "OWNER_TELEGRAM_ID must be numeric"; exit 1; fi
+          if ! [[ "$TG_WEBHOOK_SECRET" =~ ^[A-Za-z0-9_-]{1,256}$ ]]; then echo "TELEGRAM_WEBHOOK_SECRET has an invalid format"; exit 1; fi
+          if ! [[ "$TG_WEBHOOK_URL" =~ ^https://[A-Za-z0-9.-]+/telegram/webhook$ ]]; then echo "TELEGRAM_WEBHOOK_URL must be an HTTPS Worker URL ending /telegram/webhook"; exit 1; fi
       - name: Configure D1 database binding
         env:
           CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
         run: |
+          set -euo pipefail
           sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/$CLOUDFLARE_D1_DATABASE_ID/" wrangler.toml
+          if grep -q 'REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID' wrangler.toml; then echo "D1 database ID placeholder remains"; exit 1; fi
       - name: Apply database schema
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -43,6 +57,7 @@ jobs:
           OWNER_TELEGRAM_ID: ${{ secrets.OWNER_TELEGRAM_ID }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
         run: |
+          set -euo pipefail
           printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN
           printf '%s' "$OWNER_TELEGRAM_ID" | npx wrangler secret put OWNER_TELEGRAM_ID
           printf '%s' "$TELEGRAM_WEBHOOK_SECRET" | npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
@@ -51,12 +66,21 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy
-      - name: Register Telegram webhook
+      - name: Verify deployed Worker health
+        env:
+          TELEGRAM_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          WORKER_BASE_URL="${TELEGRAM_WEBHOOK_URL%/telegram/webhook}"
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_BASE_URL/health" | jq -e '.ok == true and .app == "EarnPilot"'
+      - name: Register Telegram webhook and verify Telegram response
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TELEGRAM_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
         run: |
-          curl --fail --silent --show-error --request POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+          set -euo pipefail
+          RESPONSE="$(curl --fail --silent --show-error --request POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
             --data-urlencode "url=$TELEGRAM_WEBHOOK_URL" \
-            --data-urlencode "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+            --data-urlencode "secret_token=$TELEGRAM_WEBHOOK_SECRET")"
+          echo "$RESPONSE" | jq -e '.ok == true and .result == true'
