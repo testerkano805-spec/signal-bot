@@ -255,7 +255,7 @@ export default {
       const update = await request.json();
       // Telegram retries webhook deliveries. Claim each update_id once so commands
       // that mutate D1 cannot be executed twice because of a network retry.
-      if (Number.isSafeInteger(update.update_id)) {
+      if (update.message && update.message.chat?.type === "private" && Number.isSafeInteger(update.update_id)) {
         claimedUpdateId = update.update_id;
         await env.DB.prepare("DELETE FROM processed_updates WHERE received_at < datetime('now','-30 days')").run();
         const claim = await env.DB.prepare(
@@ -263,6 +263,7 @@ export default {
         ).bind(claimedUpdateId).run();
         if (!claim.meta.changes) return json({ ok: true, duplicate: true });
       }
+      if (update.message?.chat?.type && update.message.chat.type !== "private") return json({ ok: true });
       if (update.message) await command(env, update.message);
       return json({ ok: true });
     } catch (error) {
