@@ -339,8 +339,18 @@ async function command(env, message) {
 
   if (cmd === "/sent") {
     const id = Number(rest[0]);
-    const r = await env.DB.prepare("UPDATE payouts SET status='sent',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='requested'").bind(id).run();
-    await send(env, chatId, r.meta.changes ? `Выплата #${id} отмечена как отправленная. Получение ещё не подтверждено.` : "Не найден запрос выплаты с таким ID.");
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      await send(env, chatId, "Формат: <code>/sent ID</code>. Укажи положительный числовой ID запроса.");
+      return;
+    }
+    // A conditional state transition is atomic: only one concurrent request can
+    // move a payout from requested to sent. The reservation remains active.
+    const r = await env.DB.prepare(
+      "UPDATE payouts SET status='sent',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='requested'"
+    ).bind(id).run();
+    await send(env, chatId, r.meta.changes
+      ? `Выплата #${id} отмечена как отправленная. Резерв сохранён до подтверждения получения через /received.`
+      : "Не найден запрос выплаты со статусом requested. Возможно, он уже отправлен, отменён или обработан.");
     return;
   }
 
@@ -359,11 +369,14 @@ async function command(env, message) {
 
   if (cmd === "/balance") {
     const { results } = await env.DB.prepare(
-      "SELECT currency," +
-      "SUM(CASE WHEN entry_type='earning' AND status='confirmed' THEN amount ELSE 0 END) AS earned," +
-      "SUM(CASE WHEN entry_type='payout' AND status='confirmed' THEN amount ELSE 0 END) AS paid," +
-      "(SELECT COALESCE(SUM(p.amount),0) FROM payouts p WHERE p.currency=ledger.currency AND p.status IN ('requested','sent')) AS reserved " +
-      "FROM ledger GROUP BY currency ORDER BY currency"
+      "WITH currencies AS (" +
+      "SELECT currency FROM ledger UNION SELECT currency FROM payouts" +
+      "), totals AS (" +
+      "SELECT c.currency," +
+      "COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.currency=c.currency AND l.entry_type='earning' AND l.status='confirmed'),0) AS earned," +
+      "COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.currency=c.currency AND l.entry_type='payout' AND l.status='confirmed'),0) AS paid," +
+      "COALESCE((SELECT SUM(p.amount) FROM payouts p WHERE p.currency=c.currency AND p.status IN ('requested','sent')),0) AS reserved " +
+      "FROM currencies c) SELECT currency,earned,paid,reserved FROM totals ORDER BY currency"
     ).all();
     const lines = (results || []).map(x => {
       const earned = Number(x.earned || 0), paid = Number(x.paid || 0), reserved = Number(x.reserved || 0);
