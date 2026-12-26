@@ -61,6 +61,17 @@ db.execute(reserve_sql, ("unu", 30, "TST", "wallet", "TST", "TST", "TST", 30))
 assert db.execute("SELECT COUNT(*) FROM payouts WHERE status='requested'").fetchone()[0] == 1
 assert db.execute("SELECT amount FROM payouts WHERE status='requested' AND currency='TST'").fetchone()[0] == 30
 
+
+# A cancelled payout request releases its reservation without creating a payout ledger debit.
+db.execute("INSERT INTO ledger(entry_type,amount,currency,status,notes) VALUES('earning',55,'CAN','confirmed','cancellation test earnings')")
+db.execute("INSERT INTO payouts(platform,amount,currency,method,status) VALUES('unu',50,'CAN','wallet','requested')")
+cancel_id = db.execute("SELECT id FROM payouts WHERE currency='CAN' AND status='requested'").fetchone()[0]
+db.execute("UPDATE payouts SET status='failed' WHERE id=? AND status='requested'", (cancel_id,))
+assert db.execute("SELECT status FROM payouts WHERE id=?", (cancel_id,)).fetchone()[0] == 'failed'
+assert db.execute("SELECT COUNT(*) FROM ledger WHERE payout_id=? AND entry_type='payout'", (cancel_id,)).fetchone()[0] == 0
+db.execute(reserve_sql, ("unu", 55, "CAN", "wallet", "CAN", "CAN", "CAN", 55))
+assert db.execute("SELECT COUNT(*) FROM payouts WHERE currency='CAN' AND status='requested'").fetchone()[0] == 1
+
 print("D1/SQLite schema checks passed")
 
 # Telegram webhook delivery deduplication is durable and update IDs are unique.
