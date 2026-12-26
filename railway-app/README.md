@@ -1,0 +1,2 @@
+# EarnPilot Railway mock collector
+Four synthetic platform entries, no private scraping, no task submissions. /health reports process liveness only. /start and /tasks show demo links if TELEGRAM_BOT_TOKEN is configured. No token is logged. This is a collector smoke-test service, not the full EarnPilot application. Real platform APIs and Telegram credentials are not included. Prolific and UserTesting are not enabled for real tasks. Run tests with python -m pytest -q.
