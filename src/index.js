@@ -250,11 +250,30 @@ export default {
     if (!env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "webhook_not_configured" }, 503);
     const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
     if (supplied !== env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "unauthorized" }, 401);
+    let claimedUpdateId = null;
     try {
       const update = await request.json();
+      // Telegram retries webhook deliveries. Claim each update_id once so commands
+      // that mutate D1 cannot be executed twice because of a network retry.
+      if (Number.isSafeInteger(update.update_id)) {
+        claimedUpdateId = update.update_id;
+        await env.DB.prepare("DELETE FROM processed_updates WHERE received_at < datetime('now','-30 days')").run();
+        const claim = await env.DB.prepare(
+          "INSERT OR IGNORE INTO processed_updates(update_id) VALUES(?)"
+        ).bind(claimedUpdateId).run();
+        if (!claim.meta.changes) return json({ ok: true, duplicate: true });
+      }
       if (update.message) await command(env, update.message);
       return json({ ok: true });
     } catch (error) {
+      // Release a failed claim so Telegram's retry can safely attempt it again.
+      if (claimedUpdateId !== null) {
+        try {
+          await env.DB.prepare("DELETE FROM processed_updates WHERE update_id=?").bind(claimedUpdateId).run();
+        } catch (releaseError) {
+          console.error("webhook_claim_release_error", releaseError?.message || releaseError);
+        }
+      }
       console.error("webhook_error", error?.message || error);
       return json({ ok: false }, 500);
     }
