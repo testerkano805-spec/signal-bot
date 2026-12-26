@@ -64,7 +64,8 @@ Original `main` branch remains unchanged.
 - [x] Add durable Telegram `update_id` deduplication to prevent repeated webhook deliveries from replaying commands.
 - [x] Add 30-day retention cleanup for processed Telegram update IDs.
 - [x] Add regression tests for duplicate webhook delivery and unique update IDs in D1/SQLite.
-- [ ] Confirm CI passes for webhook idempotency changes.
+- [x] Confirm CI passes for webhook idempotency changes (run 80, commit `2a619c8`).
+- [x] Keep deduplication claims after command errors to avoid replaying a D1 mutation when Telegram message delivery fails; owner can retry the command explicitly.
 
 ## Rules and acceptance criteria
 - Never automate posting ratings/reviews, solving paid tasks, task submission, CAPTCHA, account login, or bypass platform restrictions.
