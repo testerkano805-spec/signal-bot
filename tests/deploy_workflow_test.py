@@ -23,13 +23,13 @@ class DeploymentWorkflowTests(unittest.TestCase):
             "TELEGRAM_WEBHOOK_URL",
         ):
             self.assertIn(secret, self.source)
-        self.assertIn("D1 database ID must be a UUID", self.source)
+        self.assertIn("CLOUDFLARE_D1_DATABASE_ID must be a UUID", self.source)
         self.assertIn("OWNER_TELEGRAM_ID must be numeric", self.source)
         self.assertIn("D1 database ID placeholder remains", self.source)
 
     def test_deployment_checks_worker_health_and_telegram_api_result(self):
         self.assertIn("Verify deployed Worker health", self.source)
-        self.assertIn("'/health'", self.source)
+        self.assertIn('\"$WORKER_BASE_URL/health\"', self.source)
         self.assertIn("jq -e '.ok == true and .app == \"EarnPilot\"'", self.source)
         self.assertIn("Register Telegram webhook and verify Telegram response", self.source)
         self.assertIn("jq -e '.ok == true and .result == true'", self.source)
