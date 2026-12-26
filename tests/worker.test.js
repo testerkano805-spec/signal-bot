@@ -8,6 +8,39 @@ test("health endpoint is public and identifies EarnPilot", async () => {
   assert.deepEqual(await response.json(), { ok: true, app: "EarnPilot", version: "0.1.0" });
 });
 
+test("readiness fails when the D1 binding is missing", async () => {
+  const response = await worker.fetch(new Request("https://example.workers.dev/ready"), {});
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, app: "EarnPilot", error: "database_binding_missing" });
+});
+
+test("readiness succeeds only when every required D1 table exists", async () => {
+  const names = ["users", "tasks", "ledger", "payouts", "settings", "processed_updates"];
+  const env = { DB: { prepare(sql) {
+    assert.match(sql, /sqlite_master/);
+    return { async all() { return { results: names.map(name => ({ name })) }; } };
+  } } };
+  const response = await worker.fetch(new Request("https://example.workers.dev/ready"), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, app: "EarnPilot", database: "ready" });
+});
+
+test("readiness reports missing schema tables without exposing database errors", async () => {
+  const env = { DB: { prepare() { return { async all() { return { results: [{ name: "users" }] }; } }; } } };
+  const response = await worker.fetch(new Request("https://example.workers.dev/ready"), env);
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.error, "schema_incomplete");
+  assert.deepEqual(body.missing, ["tasks", "ledger", "payouts", "settings", "processed_updates"]);
+});
+
+test("readiness fails closed when the D1 query throws", async () => {
+  const env = { DB: { prepare() { return { async all() { throw new Error("private database detail"); } }; } } };
+  const response = await worker.fetch(new Request("https://example.workers.dev/ready"), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, app: "EarnPilot", error: "database_unavailable" });
+});
+
 test("unknown routes return 404", async () => {
   const response = await worker.fetch(new Request("https://example.workers.dev/unknown"), {});
   assert.equal(response.status, 404);
