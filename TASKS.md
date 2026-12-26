@@ -25,13 +25,17 @@ Original `main` branch remains unchanged.
 ## In progress / next
 - [x] Add safe recovery SQL preparation: offline validation and INSERT-only SQL generation without D1 connection or mutation.
 - [x] Add recovery tests for dependency order, SQL escaping, truncation, unknown columns and broken foreign keys.
-- [ ] Execute generated SQL only in a fresh isolated SQLite recovery database and verify row counts/integrity.
+- [x] Execute generated INSERT-only SQL in a fresh isolated SQLite recovery database; verify every table row count, foreign keys and SQLite integrity without touching production.
 - [x] Add `/task ID` detailed task inspection for status, reward rate, timestamps, links and notes.
 - [x] Add `/canceltask ID` with a strict available-only transition; started/submitted work cannot be cancelled through this command.
 - [x] Add `/history [N]` for recent financial ledger entries, capped at 50 rows.
 - [x] Add `/payouts` to inspect payout status, method, reference and timestamps.
 - [x] Expand `/balance` to separate confirmed earnings, completed payouts, reserved requests and spendable balance by currency.
-- [ ] Review payout reconciliation, webhook retry and command edge cases; add race-condition regression tests where needed.
+- [x] Review payout reconciliation edge cases: validate `/sent` IDs, enforce a conditional requested → sent transition, preserve reservations, and verify repeated transitions are no-ops.
+- [x] Fix `/balance` currency enumeration so payout-only currencies and their reserved amounts are visible.
+- [x] Add regression coverage for payout transition idempotency and payout-only balance currencies.
+- [x] Execute generated recovery SQL in isolated SQLite tests, including SQL-injection-shaped text values, dependency ordering, row counts, FK checks and integrity checks.
+- [ ] Review webhook delivery failure/retry behavior and add explicit command-level regression coverage.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
 - [x] Add configurable task filters and sort tasks by reward per minute.
