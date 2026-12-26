@@ -24,6 +24,10 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/platforms`
 - `/new platform | title | amount | currency | minutes | URL`
 - `/tasks`
+- `/task ID` — detailed task card with status, reward, estimated rate, links and notes
+- `/canceltask ID` — cancel only an unstarted `available` task
+- `/history [N]` — latest financial ledger operations (1–50, default 10)
+- `/payouts` — payout requests, methods, references and current statuses
 - `/starttask ID`
 - `/submit ID | evidence URL | note`
 - `/approve ID` — only after verifying acceptance and credit on the platform
