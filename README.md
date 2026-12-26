@@ -33,10 +33,10 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/approve ID` — only after verifying acceptance and credit on the platform
 - `/reject ID`
 - `/balance` — confirmed earnings, received payouts, reserved requests and available balance by currency
-- `/payout platform | amount | currency | method`
+- `/payout platform | amount | currency | method` — method is limited to 80 characters and rejects control characters
 - `/sent ID` — mark a requested payout as sent using a validated ID; its balance reservation remains active until `/received`
 - `/cancelpayout ID` — cancel a payout request before it has been sent
-- `/received ID | transaction reference` — only after money actually arrives
+- `/received ID | transaction reference` — only after money actually arrives; reference is limited to 200 characters and rejects control characters
 - `/stats`
 - `/export` — owner-only JSON backup sent to the private Telegram chat (max 10,000 rows per table; exports larger than 45 MB are blocked)
 - `/retention` — explains retention and backup policy
