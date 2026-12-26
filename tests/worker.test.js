@@ -137,3 +137,73 @@ test("duplicate Telegram update_id is acknowledged without repeating the command
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("owner export sends a JSON backup containing business tables", async () => {
+  const originalFetch = globalThis.fetch;
+  let uploaded = null;
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /sendDocument$/);
+    uploaded = await options.body.get("document").text();
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 2 } }), {
+      status: 200, headers: { "content-type": "application/json" },
+    });
+  };
+  const db = {
+    prepare(sql) {
+      return {
+        async all() {
+          if (sql.includes("FROM users")) return { results: [{ telegram_id: "12345" }] };
+          if (sql.includes("FROM tasks")) return { results: [{ id: 1, title: "Test" }] };
+          return { results: [] };
+        },
+      };
+    },
+  };
+  try {
+    const request = new Request("https://example.workers.dev/telegram/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "expected-secret" },
+      body: JSON.stringify({
+        update_id: 987655,
+        message: { text: "/export", from: { id: 12345 }, chat: { id: 12345, type: "private" } },
+      }),
+    });
+    const response = await worker.fetch(request, {
+      DB: db, TELEGRAM_BOT_TOKEN: "test-token", TELEGRAM_WEBHOOK_SECRET: "expected-secret", OWNER_TELEGRAM_ID: "12345",
+    });
+    assert.equal(response.status, 200);
+    const backup = JSON.parse(uploaded);
+    assert.equal(backup.application, "EarnPilot");
+    assert.equal(backup.format_version, 1);
+    assert.equal(backup.data.users[0].telegram_id, "12345");
+    assert.equal(backup.data.tasks[0].title, "Test");
+    assert.ok(Array.isArray(backup.data.ledger));
+    assert.ok(Array.isArray(backup.data.payouts));
+    assert.ok(Array.isArray(backup.data.settings));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("export is not available to non-owner Telegram accounts", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("unexpected Telegram API call"); };
+  try {
+    const request = new Request("https://example.workers.dev/telegram/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "expected-secret" },
+      body: JSON.stringify({
+        update_id: 987656,
+        message: { text: "/export", from: { id: 999 }, chat: { id: 999, type: "private" } },
+      }),
+    });
+    const response = await worker.fetch(request, {
+      DB: { prepare() { throw new Error("database must not be touched"); } },
+      TELEGRAM_WEBHOOK_SECRET: "expected-secret", OWNER_TELEGRAM_ID: "12345",
+    });
+    assert.equal(response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
