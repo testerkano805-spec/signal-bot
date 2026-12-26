@@ -37,7 +37,7 @@ Original `main` branch remains unchanged.
 - [x] Enforce strictly positive task rewards at the D1 schema level.
 - [x] Add database lifecycle regression tests for available → in_progress → submitted → approved and invalid transitions.
 - [x] Fix escaped line breaks in the platform status Telegram message.
-- [ ] Confirm CI passes for the newest group-chat rejection regression test (`5de80bc`).
+- [x] Confirm CI passes for the newest group-chat rejection regression test (`5de80bc`).
 - [ ] Validate full D1 schema against SQLite/D1.
 - [ ] Create Cloudflare D1 database and apply schema.
 - [ ] Configure Worker secrets: Telegram token, owner Telegram ID, webhook secret.
@@ -60,6 +60,11 @@ Original `main` branch remains unchanged.
 - [ ] Find and validate a documented, permitted source of worker-side opportunities before implementing scheduled discovery; do not scrape private pages.
 - [ ] Add Uzbekistan-specific eligibility and payout-method verification per platform.
 - [ ] Perform end-to-end test with a real permitted task and a small withdrawal.
+
+- [x] Add durable Telegram `update_id` deduplication to prevent repeated webhook deliveries from replaying commands.
+- [x] Add 30-day retention cleanup for processed Telegram update IDs.
+- [x] Add regression tests for duplicate webhook delivery and unique update IDs in D1/SQLite.
+- [ ] Confirm CI passes for webhook idempotency changes.
 
 ## Rules and acceptance criteria
 - Never automate posting ratings/reviews, solving paid tasks, task submission, CAPTCHA, account login, or bypass platform restrictions.
