@@ -3,7 +3,7 @@
 EarnPilot is a Telegram-based personal work and payout tracker for Yandex Tasks, UNU and SproutGigs. The original trading signal bot is preserved on a dedicated backup branch and is not part of this application.
 
 ## What this application does
-- Records task opportunities the owner finds on each platform.
+- Records task opportunities the owner finds on each platform.\n- Shows daily confirmed earnings, active tasks, pending reviews and payouts.\n- Sorts stored tasks by reward per minute and configurable filters.\n- Restricts the dashboard and management commands to the configured owner.
 - Tracks available, in-progress, submitted, accepted and rejected states.
 - Records earnings only after the owner verifies the platform credited them.
 - Tracks payout requests separately from money actually received.
@@ -14,7 +14,7 @@ EarnPilot is a Telegram-based personal work and payout tracker for Yandex Tasks,
 It does not log into task-platform accounts, scrape private account pages, auto-click tasks, write or publish reviews, submit proof, solve CAPTCHAs, or bypass platform restrictions. Yandex Tasks and SproutGigs restrict automated task execution; platform-specific rules take precedence. Human execution and submission remain with the account holder. Read-only automation may be added only through an official, permitted API.
 
 ## Telegram commands
-- `/start`, `/help`
+- `/start`, `/help`\n- `/dashboard`, `/today` — daily owner dashboard\n- `/filters`, `/setfilters rate_RUB_per_minute | max_minutes` — task filtering
 - `/platforms`
 - `/new platform | title | amount | currency | minutes | URL`
 - `/tasks`
@@ -28,7 +28,7 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/received ID | transaction reference` — only after money actually arrives
 - `/stats`
 
-Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU, SproutGigs).
+Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU, SproutGigs). None of these marketplace connectors is currently live; `/platforms` reports this explicitly. Daily totals are based only on tasks marked approved after platform-side confirmation.
 
 ## Cloudflare deployment
 1. Create a Cloudflare D1 database named `earnpilot`.
