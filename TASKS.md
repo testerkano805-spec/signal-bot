@@ -51,6 +51,8 @@ Original `main` branch remains unchanged.
 - [ ] Test payout lifecycle against a live wallet and reconcile actual receipt.
 - [x] Add platform eligibility notes and configurable task filters.
 - [x] Add owner-only JSON export for users, tasks, ledger, payouts and settings; document retention policy and preserve financial history.
+- [x] Add offline, non-destructive JSON backup validator using an isolated SQLite database; reject truncated exports, unknown columns and broken foreign keys.
+- [x] Add validator regression tests to CI; verify backups without touching production D1.
 - [x] Research official API scope and worker automation restrictions for Yandex Tasks, UNU and SproutGigs.
 - [x] Keep Yandex Tasks performer automation disabled: its offer prohibits scripts/robots unless the specific task explicitly permits them.
 - [x] Keep SproutGigs task execution human-only: its proof integrity standards prohibit bots, scripts and AI agents acting on the freelancer's behalf.
