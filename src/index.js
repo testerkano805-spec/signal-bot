@@ -110,7 +110,7 @@ async function command(env, message) {
   }
 
   if (cmd === "/platforms") {
-    await send(env, chatId, "<b>Статус площадок</b>\\n• Yandex Tasks — нет безопасного автопоиска; расширения/боты могут привести к блокировке\\n• UNU — опубликованный API предназначен заказчикам, не поиску заданий исполнителя\\n• SproutGigs — API/MCP предназначены для аккаунта заказчика и публичных Gigs, не ленты заданий исполнителя\\n\\nАвтоматические коннекторы исполнителя пока недоступны. Ручной учёт, фильтры и статистика работают независимо от них.");
+    await send(env, chatId, "<b>Статус площадок</b>\\n• Yandex Tasks — нет безопасного автопоиска; расширения/боты могут привести к блокировке\\n• UNU — опубликованный API предназначен заказчикам, не поиску заданий исполнителя\\n• SproutGigs — API/MCP предназначены для аккаунта заказчика и публичных Gigs, не ленты заданий исполнителя\n\nАвтоматические коннекторы исполнителя пока недоступны. Ручной учёт, фильтры и статистика работают независимо от них.");
     return;
   }
 
@@ -120,7 +120,7 @@ async function command(env, message) {
     const platform = normalizePlatform(platformInput);
     const amount = parseMoney(amountInput);
     const minutes = Number(minutesInput);
-    if (!platform || !title || amount === null || !/^[A-Za-z]{3,8}$/.test(currencyInput || "") || !Number.isInteger(minutes) || minutes <= 0) {
+    if (!platform || !title || amount === null || amount <= 0 || !/^[A-Za-z]{3,8}$/.test(currencyInput || "") || !Number.isInteger(minutes) || minutes <= 0) {
       await send(env, chatId, "Формат: <code>/new UNU | Проверить карточку товара | 150 | RUB | 5 | https://...</code>");
       return;
     }
