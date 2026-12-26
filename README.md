@@ -32,7 +32,7 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/submit ID | evidence URL | note`
 - `/approve ID` — only after verifying acceptance and credit on the platform
 - `/reject ID`
-- `/balance`
+- `/balance` — confirmed earnings, received payouts, reserved requests and available balance by currency
 - `/payout platform | amount | currency | method`
 - `/sent ID`
 - `/cancelpayout ID` — cancel a payout request before it has been sent
