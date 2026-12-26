@@ -30,7 +30,14 @@ Original `main` branch remains unchanged.
 - [x] Correct platform status text: no live marketplace connectors are falsely reported as connected.
 - [x] Confirm CI passed for dashboard/filter/platform-status changes (commit `351a739`).
 - [x] Confirm payout-reservation regression test passes (commit `91d9ff8`).
-- [ ] Confirm CI passes for latest webhook-security and task-approval commits.
+- [x] Confirm CI passes for webhook security, atomic task approval, positive task reward schema, task lifecycle SQL tests and private-chat security (`a3632be`, `ae45bc`, `298338b`, `092327d`).
+- [x] Restrict owner command processing to private Telegram chats.
+- [x] Require a payout reference/txid before recording receipt and check the atomic status update result.
+- [x] Restrict task submission to `in_progress` status only.
+- [x] Enforce strictly positive task rewards at the D1 schema level.
+- [x] Add database lifecycle regression tests for available → in_progress → submitted → approved and invalid transitions.
+- [x] Fix escaped line breaks in the platform status Telegram message.
+- [ ] Confirm CI passes for the newest group-chat rejection regression test (`5de80bc`).
 - [ ] Validate full D1 schema against SQLite/D1.
 - [ ] Create Cloudflare D1 database and apply schema.
 - [ ] Configure Worker secrets: Telegram token, owner Telegram ID, webhook secret.
