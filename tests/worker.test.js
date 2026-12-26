@@ -44,6 +44,36 @@ test("webhook accepts authenticated empty Telegram updates", async () => {
   assert.deepEqual(await response.json(), { ok: true });
 });
 
+test("owner commands from group chats are ignored before any Telegram or database action", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("unexpected Telegram API call"); };
+  try {
+    const request = new Request("https://example.workers.dev/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": "expected-secret",
+      },
+      body: JSON.stringify({
+        update_id: 3,
+        message: {
+          text: "/balance",
+          from: { id: 12345 },
+          chat: { id: -100123, type: "supergroup" },
+        },
+      }),
+    });
+    const response = await worker.fetch(request, {
+      TELEGRAM_WEBHOOK_SECRET: "expected-secret",
+      OWNER_TELEGRAM_ID: "12345",
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("webhook rejects wrong HTTP method", async () => {
   const response = await worker.fetch(new Request("https://example.workers.dev/telegram/webhook"), {});
   assert.equal(response.status, 404);
