@@ -18,6 +18,47 @@ async function send(env, chatId, text) {
   return telegram(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
 }
 
+async function sendBackup(env, chatId, backup) {
+  if (!env.TELEGRAM_BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
+  const form = new FormData();
+  form.set("chat_id", String(chatId));
+  form.set("caption", "EarnPilot: резервная копия данных. Храните файл в безопасном месте.");
+  form.set("document", new File([JSON.stringify(backup, null, 2)], `earnpilot-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`, { type: "application/json" }));
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: "POST", body: form });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.description || "Telegram backup upload failed");
+  return result;
+}
+
+async function exportBackup(env, chatId) {
+  const tables = ["users", "tasks", "ledger", "payouts", "settings"];
+  const results = await Promise.all(tables.map(table =>
+    env.DB.prepare(`SELECT * FROM ${table} LIMIT 10001`).all()
+  ));
+  const data = {};
+  const truncated = [];
+  for (let i = 0; i < tables.length; i++) {
+    const rows = results[i].results || [];
+    if (rows.length > 10000) truncated.push(tables[i]);
+    data[tables[i]] = rows.slice(0, 10000);
+  }
+  const backup = {
+    application: "EarnPilot",
+    format_version: 1,
+    exported_at: new Date().toISOString(),
+    note: "Operational backup export. Import into a separate database only after schema/version review.",
+    data,
+    truncated_tables: truncated,
+  };
+  const size = new TextEncoder().encode(JSON.stringify(backup)).length;
+  if (size > 45 * 1024 * 1024) {
+    await send(env, chatId, "Экспорт превышает безопасный лимит отправки Telegram (45 МБ). Уменьшите объём данных или используйте защищённый экспорт из D1.");
+    return;
+  }
+  await sendBackup(env, chatId, backup);
+  if (truncated.length) await send(env, chatId, "Внимание: таблицы " + truncated.join(", ") + " содержат более 10 000 строк; экспорт включает первые 10 000 строк каждой такой таблицы.");
+}
+
 function helpText() {
   return [
     "<b>EarnPilot — управление заданиями</b>",
@@ -35,6 +76,8 @@ function helpText() {
     "/payout platform | сумма | валюта | способ — зарегистрировать запрос вывода",
     "/received ID | reference — подтвердить фактическое получение выплаты",
     "/stats — сводка",
+    "/export — выгрузить резервную копию данных в JSON",
+    "/retention — показать правила хранения данных",
     "",
     "Автоматические коннекторы к биржам ещё не подключены. Панель показывает только внесённые данные; заработок подтверждается после фактического зачисления площадкой.",
     "",
@@ -239,6 +282,16 @@ async function command(env, message) {
     const { results } = await env.DB.prepare("SELECT currency,SUM(CASE WHEN entry_type='earning' AND status='confirmed' THEN amount WHEN entry_type='payout' AND status='confirmed' THEN -amount ELSE 0 END) AS total FROM ledger GROUP BY currency").all();
     const lines = (results || []).map(x => `${x.currency}: ${Number(x.total || 0).toFixed(2)}`);
     await send(env, chatId, lines.length ? lines.join("\n") : "Подтверждённых начислений пока нет.");
+    return;
+  }
+
+  if (cmd === "/export") {
+    await exportBackup(env, chatId);
+    return;
+  }
+
+  if (cmd === "/retention") {
+    await send(env, chatId, "<b>Хранение данных EarnPilot</b>\n• Обработанные Telegram update_id: автоматическая очистка старше 30 дней.\n• Задания, подтверждённые начисления и выплаты: не удаляются автоматически, чтобы сохранить финансовую историю.\n• Резервная копия: /export — отправляет JSON-файл в личный чат владельца.\n• Перед очисткой/изменением базы сначала создайте и сохраните экспорт.");
     return;
   }
 
