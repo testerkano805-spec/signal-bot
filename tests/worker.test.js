@@ -13,11 +13,17 @@ test("unknown routes return 404", async () => {
   assert.equal(response.status, 404);
 });
 
+test("webhook fails closed when its Telegram secret is not configured", async () => {
+  const request = new Request("https://example.workers.dev/telegram/webhook", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ update_id: 1 }),
+  });
+  const response = await worker.fetch(request, {});
+  assert.equal(response.status, 503);
+});
+
 test("webhook rejects a missing or incorrect Telegram secret when configured", async () => {
   const request = new Request("https://example.workers.dev/telegram/webhook", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ update_id: 1 }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ update_id: 1 }),
   });
   const response = await worker.fetch(request, { TELEGRAM_WEBHOOK_SECRET: "expected-secret" });
   assert.equal(response.status, 401);
