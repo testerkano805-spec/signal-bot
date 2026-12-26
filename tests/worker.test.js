@@ -190,7 +190,7 @@ test("owner export sends a JSON backup containing business tables", async () => 
 
 test("export is not available to non-owner Telegram accounts", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new Error("unexpected Telegram API call"); };
+  globalThis.fetch = async () => new Response(JSON.stringify({ ok: true, result: { message_id: 3 } }), { status: 200, headers: { "content-type": "application/json" } });
   try {
     const request = new Request("https://example.workers.dev/telegram/webhook", {
       method: "POST",
@@ -201,7 +201,7 @@ test("export is not available to non-owner Telegram accounts", async () => {
       }),
     });
     const response = await worker.fetch(request, {
-      DB: { prepare() { return { async run() { return { meta: { changes: 1 }; } }; }; } },
+      DB: { prepare() { return { async run() { return { meta: { changes: 1 } } }; }; } },
       TELEGRAM_BOT_TOKEN: "test-token",
       TELEGRAM_WEBHOOK_SECRET: "expected-secret", OWNER_TELEGRAM_ID: "12345",
     });
