@@ -23,7 +23,8 @@ Original `main` branch remains unchanged.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
-- [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.\n- [x] Register the owner Telegram account on first authorized /start.\n- [x] Add configurable task filters and sort tasks by reward per minute.\n- [x] Restrict /start dashboard access to the configured owner.\n- [x] Correct platform status text: no live marketplace connectors are falsely reported as connected.\n- [ ] Confirm newest CI runs pass after dashboard and filter changes.
+- [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.\n- [x] Register the owner Telegram account on first authorized /start.\n- [x] Add configurable task filters and sort tasks by reward per minute.\n- [x] Restrict /start dashboard access to the configured owner.\n- [x] Correct platform status text: no live marketplace connectors are falsely reported as connected.\n- [x] Confirm CI passed for dashboard/filter/platform-status changes (commit `351a739`).
+- [ ] Confirm CI passes for payout-reservation regression tests and latest payout code commits.
 - [ ] Validate full D1 schema against SQLite/D1.
 - [ ] Create Cloudflare D1 database and apply schema.
 - [ ] Configure Worker secrets: Telegram token, owner Telegram ID, webhook secret.
@@ -31,8 +32,10 @@ Original `main` branch remains unchanged.
 - [ ] Register Telegram webhook and verify /start.
 - [ ] Verify owner-only command access with the actual owner account.
 - [ ] Test task lifecycle end-to-end and duplicate approval protection.
-- [ ] Test payout lifecycle and reconcile actual wallet receipt.
-- [ ] Add platform eligibility notes and configurable task filters.
+- [x] Add atomic payout reservation: requested/sent payouts reduce available confirmed balance; prevent overdraw at request time.
+- [x] Add regression coverage for insufficient balance and reservation release after payout receipt.
+- [ ] Test payout lifecycle against a live wallet and reconcile actual receipt.
+- [x] Add platform eligibility notes and configurable task filters.
 - [ ] Add data export/backup and retention controls.
 - [x] Research official API scope and worker automation restrictions for Yandex Tasks, UNU and SproutGigs.\n- [ ] Keep Yandex Tasks performer automation disabled: its offer prohibits scripts/robots unless the specific task explicitly permits them.\n- [ ] Keep SproutGigs task execution human-only: its proof integrity standards prohibit bots, scripts and AI agents acting on the freelancer's behalf.\n- [x] Confirm UNU API docs are buyer-side only; get_tasks returns tasks created by the account owner, not worker opportunities.\n- [x] Confirm SproutGigs API/MCP read-only endpoints cover buyer balances/jobs/tasks and public seller Gigs, not the freelancer's available paid-job feed.\n- [ ] Add no automatic worker-account login or task execution; these marketplaces require human actions and platform rules.\n- [ ] Find and validate a documented, permitted source of worker-side opportunities before implementing scheduled discovery; do not scrape private pages.\n- [ ] Add Uzbekistan-specific eligibility and payout-method verification per platform.
 - [ ] Perform end-to-end test with a real permitted task and a small withdrawal.
