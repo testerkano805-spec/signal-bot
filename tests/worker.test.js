@@ -201,7 +201,7 @@ test("export is not available to non-owner Telegram accounts", async () => {
       }),
     });
     const response = await worker.fetch(request, {
-      DB: { prepare() { return { async run() { return { meta: { changes: 1 } }; } }; } },
+      DB: { prepare() { return { bind() { return { async run() { return { meta: { changes: 1 } }; } }; }, async run() { return { meta: { changes: 0 } }; } }; } },
       TELEGRAM_BOT_TOKEN: "test-token",
       TELEGRAM_WEBHOOK_SECRET: "expected-secret", OWNER_TELEGRAM_ID: "12345",
     });
