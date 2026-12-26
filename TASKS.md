@@ -30,6 +30,7 @@ Original `main` branch remains unchanged.
 - [x] Add `/canceltask ID` with a strict available-only transition; started/submitted work cannot be cancelled through this command.
 - [x] Add `/history [N]` for recent financial ledger entries, capped at 50 rows.
 - [x] Add `/payouts` to inspect payout status, method, reference and timestamps.
+- [x] Expand `/balance` to separate confirmed earnings, completed payouts, reserved requests and spendable balance by currency.
 - [ ] Review payout reconciliation, webhook retry and command edge cases; add race-condition regression tests where needed.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
