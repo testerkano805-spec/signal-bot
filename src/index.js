@@ -21,7 +21,10 @@ async function send(env, chatId, text) {
 function helpText() {
   return [
     "<b>EarnPilot — управление заданиями</b>",
-    "/platforms — три подключённые площадки",
+    "/dashboard или /today — панель и заработок за сегодня",
+    "/platforms — статус площадок",
+    "/filters — текущие фильтры заданий",
+    "/setfilters ставка_RUB_в_мин | максимум_минут — настроить отбор",
     "/new platform | название | сумма | валюта | минуты | ссылка — добавить найденное задание",
     "/tasks — список заданий",
     "/starttask ID — отметить начало работы",
@@ -33,8 +36,19 @@ function helpText() {
     "/received ID | reference — подтвердить фактическое получение выплаты",
     "/stats — сводка",
     "",
+    "Автоматические коннекторы к биржам ещё не подключены. Панель показывает только внесённые данные; заработок подтверждается после фактического зачисления площадкой.",
+    "",
     "EarnPilot не входит в аккаунты бирж и не отправляет отзывы за исполнителя. Выполнение, отправка и проверка остаются ручными и соответствуют правилам площадок.",
   ].join("\n");
+}
+
+async function dashboard(env, chatId) {
+  const today = await env.DB.prepare("SELECT reward_currency AS currency, SUM(reward_amount) AS total, COUNT(*) AS count FROM tasks WHERE status='approved' AND date(updated_at, '+5 hours')=date('now', '+5 hours') GROUP BY reward_currency").all();
+  const waiting = await env.DB.prepare("SELECT COUNT(*) AS n FROM tasks WHERE status='submitted'").first();
+  const active = await env.DB.prepare("SELECT COUNT(*) AS n FROM tasks WHERE status IN ('available','in_progress')").first();
+  const payouts = await env.DB.prepare("SELECT COUNT(*) AS n FROM payouts WHERE status IN ('requested','sent')").first();
+  const earned = (today.results || []).map(x => Number(x.total || 0).toFixed(2) + " " + x.currency + " (" + x.count + " заданий)").join("\\n") || "Пока нет подтверждённого заработка.";
+  await send(env, chatId, "<b>EarnPilot — панель владельца</b>\\n<b>Заработано сегодня:</b>\\n" + escapeHtml(earned) + "\\nАктивные задания: " + (active?.n || 0) + "\\nОжидают проверки: " + (waiting?.n || 0) + "\\nВыплаты в процессе: " + (payouts?.n || 0) + "\\n\\nКоманды: /today /tasks /platforms /filters /stats");
 }
 
 async function command(env, message) {
@@ -46,7 +60,9 @@ async function command(env, message) {
   const cmd = rawCmd.split("@")[0].toLowerCase();
 
   if (cmd === "/start" || cmd === "/help") {
-    await send(env, chatId, helpText());
+    if (userId) await env.DB.prepare("INSERT INTO users(telegram_id,username) VALUES(?,?) ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username").bind(userId, message.from?.username || null).run();
+    if (cmd === "/start") await dashboard(env, chatId);
+    else await send(env, chatId, helpText());
     return;
   }
   if (env.OWNER_TELEGRAM_ID && userId !== String(env.OWNER_TELEGRAM_ID)) {
@@ -55,6 +71,30 @@ async function command(env, message) {
   }
   if (!env.OWNER_TELEGRAM_ID) {
     await send(env, chatId, "Администратор ещё не настроил OWNER_TELEGRAM_ID. Команды управления временно закрыты.");
+    return;
+  }
+
+  if (cmd === "/dashboard" || cmd === "/today") {
+    await dashboard(env, chatId);
+    return;
+  }
+
+  if (cmd === "/filters") {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key='task_filters'").first();
+    const filters = row?.value ? JSON.parse(row.value) : { minPerMinute: 0, maxMinutes: 240 };
+    await send(env, chatId, "<b>Фильтры заданий</b>\\nМинимальная ставка: " + filters.minPerMinute + " RUB/мин (ориентир)\\nМаксимальная длительность: " + filters.maxMinutes + " мин\\nИзменить: <code>/setfilters 0.5 | 30</code>");
+    return;
+  }
+
+  if (cmd === "/setfilters") {
+    const fields = text.slice(rawCmd.length).trim().split("|").map(x => x.trim());
+    const minPerMinute = Number(fields[0]), maxMinutes = Number(fields[1]);
+    if (!Number.isFinite(minPerMinute) || minPerMinute < 0 || !Number.isInteger(maxMinutes) || maxMinutes < 1 || maxMinutes > 1440) {
+      await send(env, chatId, "Формат: <code>/setfilters 0.5 | 30</code>. Ставка — неотрицательное число, время — 1–1440 минут.");
+      return;
+    }
+    await env.DB.prepare("INSERT INTO settings(key,value) VALUES('task_filters',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify({ minPerMinute, maxMinutes })).run();
+    await send(env, chatId, "Фильтры сохранены. Они применяются к сортировке записанных заданий, но не подключают биржи автоматически.");
     return;
   }
 
@@ -81,7 +121,9 @@ async function command(env, message) {
   }
 
   if (cmd === "/tasks") {
-    const { results } = await env.DB.prepare("SELECT * FROM tasks WHERE status IN ('available','in_progress','submitted') ORDER BY created_at DESC LIMIT 20").all();
+    const filterRow = await env.DB.prepare("SELECT value FROM settings WHERE key='task_filters'").first();
+    const filters = filterRow?.value ? JSON.parse(filterRow.value) : { minPerMinute: 0, maxMinutes: 240 };
+    const { results } = await env.DB.prepare("SELECT *, reward_amount / estimated_minutes AS rate FROM tasks WHERE status IN ('available','in_progress','submitted') AND estimated_minutes<=? AND reward_amount / estimated_minutes>=? ORDER BY rate DESC, created_at DESC LIMIT 20").bind(filters.maxMinutes, filters.minPerMinute).all();
     const lines = (results || []).map(t => `#${t.id} [${t.status}] ${escapeHtml(PLATFORMS[t.platform])}: ${escapeHtml(t.title)} — ${t.reward_amount} ${t.reward_currency}${t.task_url ? "\n" + escapeHtml(t.task_url) : ""}`);
     await send(env, chatId, lines.length ? lines.join("\n\n") : "Активных заданий пока нет. Добавь первое через /new.");
     return;
