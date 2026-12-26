@@ -103,8 +103,8 @@ async function command(env, message) {
       const task = await env.DB.prepare("SELECT * FROM tasks WHERE id=? AND status='submitted'").bind(taskId).first();
       if (!task) { await send(env, chatId, "Нет отправленного задания с таким ID."); return; }
       await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO ledger(task_id,entry_type,amount,currency,status,notes) SELECT id,'earning',reward_amount,reward_currency,'confirmed','Ручное подтверждение владельцем по данным платформы' FROM tasks WHERE id=? AND status='submitted'").bind(taskId),
         env.DB.prepare("UPDATE tasks SET status='approved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='submitted'").bind(taskId),
-        env.DB.prepare("INSERT INTO ledger(task_id,entry_type,amount,currency,status,notes) VALUES(?,'earning',?,?, 'confirmed','Ручное подтверждение владельцем по данным платформы')").bind(taskId, task.reward_amount, task.reward_currency),
       ]);
       await send(env, chatId, `Задание #${id} принято и начислено в учёте: ${task.reward_amount} ${task.reward_currency}. Подтверждай только после проверки баланса платформы.`);
     } else if (action === "reject") {
