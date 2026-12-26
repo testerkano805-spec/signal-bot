@@ -34,7 +34,7 @@ Original `main` branch remains unchanged.
 - [ ] Test payout lifecycle and reconcile actual wallet receipt.
 - [ ] Add platform eligibility notes and configurable task filters.
 - [ ] Add data export/backup and retention controls.
-- [ ] Research official APIs and automation terms for Yandex Tasks, UNU and SproutGigs; implement only permitted read-only connectors.\n- [ ] Add a scheduled discovery job and deduplication for opportunities from permitted sources.\n- [ ] Add Uzbekistan-specific eligibility and payout-method verification per platform.
+- [x] Research official API scope and worker automation restrictions for Yandex Tasks, UNU and SproutGigs.\n- [ ] Keep Yandex Tasks performer automation disabled: its offer prohibits scripts/robots unless the specific task explicitly permits them.\n- [ ] Keep SproutGigs task execution human-only: its proof integrity standards prohibit bots, scripts and AI agents acting on the freelancer's behalf.\n- [ ] Verify with UNU support whether its API exposes worker-side task discovery and whether an automated read-only client is permitted; current public API docs alone do not establish this.\n- [ ] Add a scheduled discovery job and deduplication for opportunities from permitted sources.\n- [ ] Add Uzbekistan-specific eligibility and payout-method verification per platform.
 - [ ] Perform end-to-end test with a real permitted task and a small withdrawal.
 
 ## Rules and acceptance criteria
