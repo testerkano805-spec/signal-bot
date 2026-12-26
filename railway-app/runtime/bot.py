@@ -1,4 +1,4 @@
-import os,re,sqlite3,logging,urllib.request
+import os,re,sqlite3,logging,urllib.request,threading
 from pathlib import Path
 from html.parser import HTMLParser
 from telegram import Update,InlineKeyboardButton,InlineKeyboardMarkup
@@ -81,7 +81,15 @@ async def paid(u,c):
 async def payments(u,c):
  rows=payout_rows(u.effective_user.id)
  await u.message.reply_text("Фактические выплаты:\n"+"\n".join(f"• {r['amount']} {r['currency']} — {r['ref']}" for r in rows) if rows else "Фактических выплат пока нет.")
+def health():
+ from http.server import BaseHTTPRequestHandler,HTTPServer
+ class H(BaseHTTPRequestHandler):
+  def do_GET(self):
+   self.send_response(200 if self.path=="/health" else 404);self.end_headers();self.wfile.write(b"ok")
+  def log_message(self,*a):pass
+ HTTPServer(("0.0.0.0",int(os.getenv("PORT","8080"))),H).serve_forever()
 def main():
+ threading.Thread(target=health,daemon=True).start()
  token=os.getenv("TELEGRAM_BOT_TOKEN")
  if not token:log.error("TELEGRAM_BOT_TOKEN missing; polling disabled");return
  db()
