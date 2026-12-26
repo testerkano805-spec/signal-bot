@@ -155,10 +155,14 @@ async function command(env, message) {
     } else if (action === "approve") {
       const task = await env.DB.prepare("SELECT * FROM tasks WHERE id=? AND status='submitted'").bind(taskId).first();
       if (!task) { await send(env, chatId, "Нет отправленного задания с таким ID."); return; }
-      await env.DB.batch([
-        env.DB.prepare("INSERT OR IGNORE INTO ledger(task_id,entry_type,amount,currency,status,notes) SELECT id,'earning',reward_amount,reward_currency,'confirmed','Ручное подтверждение владельцем по данным платформы' FROM tasks WHERE id=? AND status='submitted'").bind(taskId),
+      const approval = await env.DB.batch([
         env.DB.prepare("UPDATE tasks SET status='approved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='submitted'").bind(taskId),
+        env.DB.prepare("INSERT OR IGNORE INTO ledger(task_id,entry_type,amount,currency,status,notes) SELECT id,'earning',reward_amount,reward_currency,'confirmed','Ручное подтверждение владельцем по данным платформы' FROM tasks WHERE id=? AND status='approved'").bind(taskId),
       ]);
+      if (!approval?.[0]?.meta?.changes) {
+        await send(env, chatId, "Задание уже обработано или больше не ожидает проверки. Повторное начисление не выполнено.");
+        return;
+      }
       await send(env, chatId, `Задание #${id} принято и начислено в учёте: ${task.reward_amount} ${task.reward_currency}. Подтверждай только после проверки баланса платформы.`);
     } else if (action === "reject") {
       const r = await env.DB.prepare("UPDATE tasks SET status='rejected',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='submitted'").bind(taskId).run();
@@ -233,10 +237,9 @@ export default {
     if (url.pathname === "/health") return json({ ok: true, app: "EarnPilot", version: "0.1.0" });
     if (url.pathname === "/") return new Response("EarnPilot Telegram backend is running.", { status: 200 });
     if (url.pathname !== "/telegram/webhook" || request.method !== "POST") return json({ error: "not_found" }, 404);
-    if (env.TELEGRAM_WEBHOOK_SECRET) {
-      const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-      if (supplied !== env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "unauthorized" }, 401);
-    }
+    if (!env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "webhook_not_configured" }, 503);
+    const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+    if (supplied !== env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "unauthorized" }, 401);
     try {
       const update = await request.json();
       if (update.message) await command(env, update.message);
