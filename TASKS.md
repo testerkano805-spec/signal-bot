@@ -23,6 +23,13 @@ Original `main` branch remains unchanged.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
+- [x] Add OpenAI-compatible FreeLLMAPI client with configurable endpoint/model, bearer authentication and safe failure handling.
+- [x] Add owner-only `/analyze ID` command that returns a factual task review and draft response; it never submits work or claims platform availability.
+- [x] Add tests for FreeLLMAPI endpoint construction, routed-model reporting, missing credentials and upstream errors.
+- [x] Extend Cloudflare deployment workflow to accept optional `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` secrets without exposing them in logs.
+- [ ] Deploy FreeLLMAPI on a verified zero-cost persistent host and configure at least one permitted provider key/model; current Railway project has nonzero metered usage, so no new billable service was created.
+- [ ] Configure FreeLLMAPI secrets in Cloudflare only after a live gateway endpoint and unified API key exist.
+- [ ] Verify `/analyze ID` against a real FreeLLMAPI response and record the actual model returned by the gateway.
 - [x] Add a fail-closed `/ready` endpoint that verifies the D1 binding and all required tables.
 - [x] Gate production deployment on both Worker liveness (`/health`) and database/schema readiness (`/ready`).
 - [x] Add regression tests for missing D1 binding, incomplete schema and database query failures.
