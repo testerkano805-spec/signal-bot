@@ -70,6 +70,9 @@ function helpText() {
     "/setfilters ставка_RUB_в_мин | максимум_минут — настроить отбор",
     "/new platform | название | сумма | валюта | минуты | ссылка — добавить найденное задание",
     "/tasks — список заданий",
+    "/task ID — подробная карточка задания",
+    "/history [N] — последние финансовые операции (по умолчанию 10)",
+    "/payouts — список запросов выплат и их статусы",
     "/starttask ID — отметить начало работы",
     "/submit ID | ссылка_на_доказательство | заметка — отметить отправку",
     "/approve ID — подтвердить принятие и начислить сумму задания",
@@ -184,6 +187,64 @@ async function command(env, message) {
     const { results } = await env.DB.prepare("SELECT *, reward_amount / estimated_minutes AS rate FROM tasks WHERE status IN ('available','in_progress','submitted') AND estimated_minutes<=? AND (reward_currency!='RUB' OR reward_amount / estimated_minutes>=?) ORDER BY rate DESC, created_at DESC LIMIT 20").bind(filters.maxMinutes, filters.minPerMinute).all();
     const lines = (results || []).map(t => `#${t.id} [${t.status}] ${escapeHtml(PLATFORMS[t.platform])}: ${escapeHtml(t.title)} — ${t.reward_amount} ${t.reward_currency}${t.task_url ? "\n" + escapeHtml(t.task_url) : ""}`);
     await send(env, chatId, lines.length ? lines.join("\n\n") : "Активных заданий пока нет. Добавь первое через /new.");
+    return;
+  }
+
+  if (cmd === "/task") {
+    const id = Number(rest[0]);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      await send(env, chatId, "Формат: <code>/task ID</code>.");
+      return;
+    }
+    const task = await env.DB.prepare("SELECT * FROM tasks WHERE id=?").bind(id).first();
+    if (!task) { await send(env, chatId, "Задание с таким ID не найдено."); return; }
+    const lines = [
+      "<b>Задание #" + task.id + "</b>",
+      "Площадка: " + escapeHtml(PLATFORMS[task.platform] || task.platform),
+      "Название: " + escapeHtml(task.title),
+      "Статус: " + escapeHtml(task.status),
+      "Вознаграждение: " + Number(task.reward_amount).toFixed(2) + " " + escapeHtml(task.reward_currency),
+      "Оценка: " + taskValuePerMinute(task.reward_amount, task.estimated_minutes) + " " + escapeHtml(task.reward_currency) + "/мин",
+      "Время: " + task.estimated_minutes + " мин",
+      task.task_url ? "Ссылка: " + escapeHtml(task.task_url) : "Ссылка: не указана",
+      task.evidence_url ? "Доказательство: " + escapeHtml(task.evidence_url) : "",
+      task.notes ? "Заметка: " + escapeHtml(task.notes) : "",
+      "Создано: " + escapeHtml(task.created_at),
+      "Обновлено: " + escapeHtml(task.updated_at),
+    ].filter(Boolean);
+    await send(env, chatId, lines.join("\\n"));
+    return;
+  }
+
+  if (cmd === "/history") {
+    const requested = Number(rest[0] || 10);
+    const limit = Number.isInteger(requested) ? Math.min(50, Math.max(1, requested)) : 10;
+    const { results } = await env.DB.prepare(
+      "SELECT id,entry_type,amount,currency,status,reference,notes,task_id,payout_id,created_at FROM ledger ORDER BY id DESC LIMIT ?"
+    ).bind(limit).all();
+    const lines = (results || []).map(row => {
+      const sign = row.entry_type === "payout" ? "−" : row.entry_type === "earning" ? "+" : "";
+      const ref = row.task_id ? "задание #" + row.task_id : row.payout_id ? "выплата #" + row.payout_id : "операция #" + row.id;
+      return "#" + row.id + " " + sign + Number(row.amount).toFixed(2) + " " + escapeHtml(row.currency) +
+        " · " + escapeHtml(row.status) + " · " + ref + "\\n" + escapeHtml(row.created_at) +
+        (row.reference ? " · ref: " + escapeHtml(row.reference) : "") +
+        (row.notes ? "\\n" + escapeHtml(row.notes) : "");
+    });
+    await send(env, chatId, "<b>Финансовая история</b>\\n" + (lines.length ? lines.join("\\n\\n") : "Операций пока нет."));
+    return;
+  }
+
+  if (cmd === "/payouts") {
+    const { results } = await env.DB.prepare(
+      "SELECT id,platform,amount,currency,method,status,external_reference,created_at,updated_at FROM payouts ORDER BY id DESC LIMIT 30"
+    ).all();
+    const lines = (results || []).map(p =>
+      "#" + p.id + " · " + escapeHtml(p.platform) + " · " + Number(p.amount).toFixed(2) + " " + escapeHtml(p.currency) +
+      "\\nСтатус: " + escapeHtml(p.status) + " · способ: " + escapeHtml(p.method) +
+      (p.external_reference ? "\\nReference: " + escapeHtml(p.external_reference) : "") +
+      "\\nСоздано: " + escapeHtml(p.created_at)
+    );
+    await send(env, chatId, "<b>Выплаты</b>\\n" + (lines.length ? lines.join("\\n\\n") : "Запросов выплат пока нет."));
     return;
   }
 
