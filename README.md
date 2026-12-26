@@ -71,3 +71,8 @@ Node.js 22+: `npm test`.
 - Original source backup: `backup/signal-bot-before-earnpilot-2026-12-26`
 - EarnPilot development branch: `earnpilot`
 - Progress checklist: `TASKS.md`
+
+
+### Telegram webhook retry behavior
+
+Private-message updates must include a valid non-negative integer `update_id`; malformed JSON and invalid update IDs receive a permanent HTTP 400 response. Temporary D1 failures return HTTP 500 before command execution so Telegram can retry. Once an update is claimed, the claim is retained even if sending the Telegram reply fails: a retry is acknowledged as a duplicate to avoid replaying a command that may already have changed the database. In that case, inspect the bot state and retry the command manually if needed.
