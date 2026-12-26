@@ -53,6 +53,8 @@ Original `main` branch remains unchanged.
 - [x] Add owner-only JSON export for users, tasks, ledger, payouts and settings; document retention policy and preserve financial history.
 - [x] Add offline, non-destructive JSON backup validator using an isolated SQLite database; reject truncated exports, unknown columns and broken foreign keys.
 - [x] Add validator regression tests to CI; verify backups without touching production D1.
+- [x] Harden manual Cloudflare deployment: validate secret formats and D1 binding, serialize releases, verify Worker health, and check Telegram webhook registration response.
+- [x] Add CI regression checks for deployment workflow safeguards.
 - [x] Research official API scope and worker automation restrictions for Yandex Tasks, UNU and SproutGigs.
 - [x] Keep Yandex Tasks performer automation disabled: its offer prohibits scripts/robots unless the specific task explicitly permits them.
 - [x] Keep SproutGigs task execution human-only: its proof integrity standards prohibit bots, scripts and AI agents acting on the freelancer's behalf.
