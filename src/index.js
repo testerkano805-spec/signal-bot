@@ -181,12 +181,23 @@ async function command(env, message) {
     const [platformInput, amountInput, currencyInput, method] = fields;
     const platform = normalizePlatform(platformInput);
     const amount = parseMoney(amountInput);
-    if (!platform || !amount || !/^[A-Za-z]{3,8}$/.test(currencyInput || "") || !method) {
-      await send(env, chatId, "Формат: <code>/payout UNU | 1000 | RUB | USDT TRC20</code>");
+    const currency = String(currencyInput || "").toUpperCase();
+    if (!platform || amount === null || amount <= 0 || !/^[A-Z]{3,8}$/.test(currency) || !method) {
+      await send(env, chatId, "Формат: <code>/payout UNU | 1000 | RUB | USDT TRC20</code>. Сумма должна быть больше нуля.");
       return;
     }
-    const result = await env.DB.prepare("INSERT INTO payouts(platform,amount,currency,method,status) VALUES(?,?,?,?, 'requested')").bind(platform, amount, currencyInput.toUpperCase(), method).run();
-    await send(env, chatId, `Запрос вывода #${result.meta.last_row_id} записан. После отправки денег отметь его командой /sent ID.`);
+    // Atomic INSERT ... SELECT prevents concurrent requests from reserving more than the confirmed balance.
+    const result = await env.DB.prepare(
+      "INSERT INTO payouts(platform,amount,currency,method,status) SELECT ?,?,?,?,'requested' WHERE " +
+      "(COALESCE((SELECT SUM(amount) FROM ledger WHERE entry_type='earning' AND status='confirmed' AND currency=?),0) - " +
+      "COALESCE((SELECT SUM(amount) FROM ledger WHERE entry_type='payout' AND status='confirmed' AND currency=?),0) - " +
+      "COALESCE((SELECT SUM(amount) FROM payouts WHERE status IN ('requested','sent') AND currency=?),0)) >= ?"
+    ).bind(platform, amount, currency, method, currency, currency, currency, amount).run();
+    if (!result.meta.changes) {
+      await send(env, chatId, "Недостаточно подтверждённого доступного баланса для этой выплаты. Сначала проверь /balance и незавершённые выплаты.");
+      return;
+    }
+    await send(env, chatId, `Запрос вывода #${result.meta.last_row_id} записан и зарезервирован в учёте. После отправки денег отметь его командой /sent ID.`);
     return;
   }
 
