@@ -18,6 +18,7 @@ Original `main` branch remains unchanged.
 - [x] Add domain and Worker endpoint tests.
 - [x] Add SQLite/D1 schema integrity and idempotency test.
 - [x] Add GitHub Actions CI workflow.
+- [x] Add secret-gated manual Cloudflare deployment workflow and webhook registration.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
