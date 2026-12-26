@@ -23,6 +23,10 @@ Original `main` branch remains unchanged.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
+- [x] Add safe recovery SQL preparation: offline validation and INSERT-only SQL generation without D1 connection or mutation.
+- [x] Add recovery tests for dependency order, SQL escaping, truncation, unknown columns and broken foreign keys.
+- [ ] Execute generated SQL only in a fresh isolated SQLite recovery database and verify row counts/integrity.
+- [ ] Review payout reconciliation, webhook retry and command edge cases; add race-condition regression tests where needed.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
 - [x] Add configurable task filters and sort tasks by reward per minute.
