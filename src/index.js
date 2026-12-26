@@ -71,6 +71,7 @@ function helpText() {
     "/new platform | название | сумма | валюта | минуты | ссылка — добавить найденное задание",
     "/tasks — список заданий",
     "/task ID — подробная карточка задания",
+    "/canceltask ID — отменить задание, если работа ещё не начата",
     "/history [N] — последние финансовые операции (по умолчанию 10)",
     "/payouts — список запросов выплат и их статусы",
     "/starttask ID — отметить начало работы",
@@ -187,6 +188,21 @@ async function command(env, message) {
     const { results } = await env.DB.prepare("SELECT *, reward_amount / estimated_minutes AS rate FROM tasks WHERE status IN ('available','in_progress','submitted') AND estimated_minutes<=? AND (reward_currency!='RUB' OR reward_amount / estimated_minutes>=?) ORDER BY rate DESC, created_at DESC LIMIT 20").bind(filters.maxMinutes, filters.minPerMinute).all();
     const lines = (results || []).map(t => `#${t.id} [${t.status}] ${escapeHtml(PLATFORMS[t.platform])}: ${escapeHtml(t.title)} — ${t.reward_amount} ${t.reward_currency}${t.task_url ? "\n" + escapeHtml(t.task_url) : ""}`);
     await send(env, chatId, lines.length ? lines.join("\n\n") : "Активных заданий пока нет. Добавь первое через /new.");
+    return;
+  }
+
+  if (cmd === "/canceltask") {
+    const id = Number(rest[0]);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      await send(env, chatId, "Формат: <code>/canceltask ID</code>. Отменить можно только задание со статусом available.");
+      return;
+    }
+    const result = await env.DB.prepare(
+      "UPDATE tasks SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='available'"
+    ).bind(id).run();
+    await send(env, chatId, result.meta.changes
+      ? "Задание #" + id + " отменено. Начатые или отправленные задания этой командой не меняются."
+      : "Задание не найдено или уже начато/обработано. Отмена не выполнена.");
     return;
   }
 
