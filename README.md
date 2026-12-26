@@ -34,6 +34,8 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/cancelpayout ID` — cancel a payout request before it has been sent
 - `/received ID | transaction reference` — only after money actually arrives
 - `/stats`
+- `/export` — owner-only JSON backup sent to the private Telegram chat (max 10,000 rows per table; exports larger than 45 MB are blocked)
+- `/retention` — explains retention and backup policy
 
 Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU, SproutGigs). None of these marketplace connectors is currently live; `/platforms` reports this explicitly. Daily totals are based only on tasks marked approved after platform-side confirmation.
 
@@ -48,7 +50,7 @@ Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU,
 
 Secrets are never committed to GitHub. An optional secret-gated GitHub Actions deployment workflow is available at Actions -> Deploy EarnPilot to Cloudflare Workers. Before running it, add these repository Actions secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, OWNER_TELEGRAM_ID, TELEGRAM_WEBHOOK_URL. TELEGRAM_WEBHOOK_URL must be the full Worker URL ending in /telegram/webhook. The workflow applies the D1 schema, writes Worker secrets, deploys the Worker and registers the Telegram webhook. It is manual-trigger only and will not deploy until the account secrets are configured.
 
-## Tests
+## Backup and retention\nUse `/export` in the owner's private Telegram chat to receive a JSON export of users, tasks, ledger, payouts and settings. The export is a recovery reference, not an automatic database restore. Store it securely because it contains account identifiers and financial/task records. Processed Telegram update IDs older than 30 days are cleaned up; task and financial records are not automatically deleted.\n\n## Tests
 Node.js 22+: `npm test`.
 
 ## Backup and development
