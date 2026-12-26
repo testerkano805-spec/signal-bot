@@ -61,6 +61,26 @@ jobs:
           printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN
           printf '%s' "$OWNER_TELEGRAM_ID" | npx wrangler secret put OWNER_TELEGRAM_ID
           printf '%s' "$TELEGRAM_WEBHOOK_SECRET" | npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+      - name: Configure optional FreeLLMAPI gateway
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: |
+          set -euo pipefail
+          if [ -n "$LLM_BASE_URL" ] && [ -n "$LLM_API_KEY" ]; then
+            printf '%s' "$LLM_BASE_URL" | npx wrangler secret put LLM_BASE_URL
+            printf '%s' "$LLM_API_KEY" | npx wrangler secret put LLM_API_KEY
+            printf '%s' "${LLM_MODEL:-auto}" | npx wrangler secret put LLM_MODEL
+            echo "FreeLLMAPI gateway secrets configured"
+          elif [ -n "$LLM_BASE_URL" ] || [ -n "$LLM_API_KEY" ]; then
+            echo "Set both LLM_BASE_URL and LLM_API_KEY or leave both empty"
+            exit 1
+          else
+            echo "FreeLLMAPI not configured; /analyze will report unavailable"
+          fi
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
