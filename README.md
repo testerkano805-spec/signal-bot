@@ -31,6 +31,7 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/balance`
 - `/payout platform | amount | currency | method`
 - `/sent ID`
+- `/cancelpayout ID` — cancel a payout request before it has been sent
 - `/received ID | transaction reference` — only after money actually arrives
 - `/stats`
 
