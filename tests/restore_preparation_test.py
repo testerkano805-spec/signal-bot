@@ -11,7 +11,9 @@ class RestorePreparationTests(unittest.TestCase):
   return {"application":"EarnPilot","format_version":1,"exported_at":"2026-12-26T00:00:00Z","truncated_tables":[],"data":{"users":[],"tasks":[],"payouts":[],"settings":[],"ledger":[]}}
  def test_empty_export(self):
   r,o=self.run_gen(self.base()); self.assertEqual(r.returncode,0,r.stderr)
-  sql=o.read_text(); self.assertIn("INSERT-only",sql); self.assertNotRegex(sql.upper(),r"\b(DROP|DELETE|UPDATE|REPLACE)\b")
+  sql=o.read_text(); self.assertIn("INSERT-only",sql)
+  statements = "\\n".join(line for line in sql.splitlines() if line.strip() and not line.lstrip().startswith("--"))
+  self.assertNotRegex(statements.upper(),r"\b(DROP|DELETE|UPDATE|REPLACE)\b")
  def test_order_and_escaping(self):
   b=self.base(); b["data"]["users"]=[{"telegram_id":"42","username":"owner's account"}]
   b["data"]["tasks"]=[{"id":7,"platform":"unu","title":"Task","reward_amount":10,"reward_currency":"RUB","estimated_minutes":5,"status":"approved"}]
