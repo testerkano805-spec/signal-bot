@@ -89,7 +89,7 @@ def health():
   def log_message(self,*a):pass
  HTTPServer(("0.0.0.0",int(os.getenv("PORT","8080"))),H).serve_forever()
 def main():
- threading.Thread(target=health,daemon=True).start()
+ threading.Thread(target=health,daemon=False).start()
  token=os.getenv("TELEGRAM_BOT_TOKEN")
  if not token:log.error("TELEGRAM_BOT_TOKEN missing; polling disabled");return
  db()
