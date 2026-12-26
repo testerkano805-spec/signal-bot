@@ -23,7 +23,7 @@ Original `main` branch remains unchanged.
 - [x] Confirm first CI workflow run completed successfully (domain tests).
 
 ## In progress / next
-- [ ] Confirm newest CI runs pass after payout reconciliation changes.
+- [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.\n- [x] Register the owner Telegram account on first authorized /start.\n- [x] Add configurable task filters and sort tasks by reward per minute.\n- [x] Restrict /start dashboard access to the configured owner.\n- [x] Correct platform status text: no live marketplace connectors are falsely reported as connected.\n- [ ] Confirm newest CI runs pass after dashboard and filter changes.
 - [ ] Validate full D1 schema against SQLite/D1.
 - [ ] Create Cloudflare D1 database and apply schema.
 - [ ] Configure Worker secrets: Telegram token, owner Telegram ID, webhook secret.
@@ -34,7 +34,7 @@ Original `main` branch remains unchanged.
 - [ ] Test payout lifecycle and reconcile actual wallet receipt.
 - [ ] Add platform eligibility notes and configurable task filters.
 - [ ] Add data export/backup and retention controls.
-- [ ] Add automatic read-only platform integrations only where official APIs or documented permitted interfaces exist.
+- [ ] Research official APIs and automation terms for Yandex Tasks, UNU and SproutGigs; implement only permitted read-only connectors.\n- [ ] Add a scheduled discovery job and deduplication for opportunities from permitted sources.\n- [ ] Add Uzbekistan-specific eligibility and payout-method verification per platform.
 - [ ] Perform end-to-end test with a real permitted task and a small withdrawal.
 
 ## Rules and acceptance criteria
