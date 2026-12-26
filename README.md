@@ -39,7 +39,7 @@ Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU,
 6. Register Telegram webhook at `https://YOUR-WORKER.workers.dev/telegram/webhook`, passing the same webhook secret.
 7. Check `https://YOUR-WORKER.workers.dev/health`.
 
-Secrets are never committed to GitHub. The Worker cannot be live until the Cloudflare account, D1 database and Telegram bot token are connected.
+Secrets are never committed to GitHub. An optional secret-gated GitHub Actions deployment workflow is available at Actions -> Deploy EarnPilot to Cloudflare Workers. Before running it, add these repository Actions secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, OWNER_TELEGRAM_ID, TELEGRAM_WEBHOOK_URL. TELEGRAM_WEBHOOK_URL must be the full Worker URL ending in /telegram/webhook. The workflow applies the D1 schema, writes Worker secrets, deploys the Worker and registers the Telegram webhook. It is manual-trigger only and will not deploy until the account secrets are configured.
 
 ## Tests
 Node.js 22+: `npm test`.
