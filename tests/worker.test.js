@@ -226,12 +226,12 @@ test("received payout rejects control characters and oversized references before
   };
   const db = { prepare(sql) {
     return { bind() { return { async run() { return { meta: { changes: 1 } }; }, async first() { payoutReads += 1; return { id: 4 }; } }; },
-      async run() { return { meta: { changes: 1 }; } } };
+      async run() { return { meta: { changes: 1 } } } };
   } };
   try {
     const request = new Request("https://example.workers.dev/telegram/webhook", {
       method: "POST", headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "secret" },
-      body: JSON.stringify({ update_id: 991001, message: { text: "/received 4 | bad\\u0000reference", from: { id: 12345 }, chat: { id: 12345, type: "private" } } }),
+      body: JSON.stringify({ update_id: 991001, message: { text: "/received 4 | bad\u0000reference", from: { id: 12345 }, chat: { id: 12345, type: "private" } } }),
     });
     const response = await worker.fetch(request, { DB: db, TELEGRAM_BOT_TOKEN: "token", TELEGRAM_WEBHOOK_SECRET: "secret", OWNER_TELEGRAM_ID: "12345" });
     assert.equal(response.status, 200);
@@ -256,7 +256,7 @@ test("payout request rejects control characters in method before reserving funds
   try {
     const request = new Request("https://example.workers.dev/telegram/webhook", {
       method: "POST", headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "secret" },
-      body: JSON.stringify({ update_id: 991002, message: { text: "/payout UNU | 10 | RUB | wallet\\u0001injection", from: { id: 12345 }, chat: { id: 12345, type: "private" } } }),
+      body: JSON.stringify({ update_id: 991002, message: { text: "/payout UNU | 10 | RUB | wallet\u0001injection", from: { id: 12345 }, chat: { id: 12345, type: "private" } } }),
     });
     const response = await worker.fetch(request, { DB: db, TELEGRAM_BOT_TOKEN: "token", TELEGRAM_WEBHOOK_SECRET: "secret", OWNER_TELEGRAM_ID: "12345" });
     assert.equal(response.status, 200);
