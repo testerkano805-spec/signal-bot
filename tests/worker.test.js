@@ -157,10 +157,9 @@ test("owner export sends a JSON backup containing business tables", async () => 
       };
     },
     async batch(statements) {
-      return statements.map(statement => {
-        const sql = statement.sql;
-        if (sql.includes("FROM users")) return { results: [{ telegram_id: "12345" }] };
-        if (sql.includes("FROM tasks")) return { results: [{ id: 1, title: "Test" }] };
+      return statements.map((statement, index) => {
+        if (index === 0) return { results: [{ telegram_id: "12345" }] };
+        if (index === 1) return { results: [{ id: 1, title: "Test" }] };
         return { results: [] };
       });
     },
