@@ -22,3 +22,28 @@ test("webhook rejects a missing or incorrect Telegram secret when configured", a
   const response = await worker.fetch(request, { TELEGRAM_WEBHOOK_SECRET: "expected-secret" });
   assert.equal(response.status, 401);
 });
+
+
+test("webhook accepts authenticated empty Telegram updates", async () => {
+  const request = new Request("https://example.workers.dev/telegram/webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "X-Telegram-Bot-Api-Secret-Token": "expected-secret",
+    },
+    body: JSON.stringify({ update_id: 2 }),
+  });
+  const response = await worker.fetch(request, { TELEGRAM_WEBHOOK_SECRET: "expected-secret" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+});
+
+test("webhook rejects wrong HTTP method", async () => {
+  const response = await worker.fetch(new Request("https://example.workers.dev/telegram/webhook"), {});
+  assert.equal(response.status, 404);
+});
+
+test("health endpoint does not require Telegram or database secrets", async () => {
+  const response = await worker.fetch(new Request("https://example.workers.dev/health"), {});
+  assert.equal(response.status, 200);
+});
