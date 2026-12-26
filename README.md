@@ -23,6 +23,7 @@ It does not log into task-platform accounts, scrape private account pages, auto-
 - `/dashboard`, `/today` — daily owner dashboard
 - `/filters`, `/setfilters rate_RUB_per_minute | max_minutes` — task filtering
 - `/platforms`
+- `/analyze ID` — optional FreeLLMAPI analysis of a recorded task and a draft reply; never submits it automatically
 - `/new platform | title | amount | currency | minutes | URL`
 - `/tasks`
 - `/task ID` — detailed task card with status, reward, estimated rate, links and notes
@@ -50,8 +51,10 @@ Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU,
 3. Replace the placeholder `database_id` in `wrangler.toml`.
 4. Deploy the Worker using Cloudflare Workers dashboard or Wrangler.
 5. Add Worker secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `OWNER_TELEGRAM_ID`.
-6. Register Telegram webhook at `https://YOUR-WORKER.workers.dev/telegram/webhook`, passing the same webhook secret.
-7. Check `https://YOUR-WORKER.workers.dev/health` for liveness and `https://YOUR-WORKER.workers.dev/ready` for database/schema readiness.
+6. Optional AI gateway: set `LLM_BASE_URL` to your FreeLLMAPI `/v1` base URL, `LLM_API_KEY` to its unified bearer token, and `LLM_MODEL` (default `auto`). The `/analyze ID` command uses the OpenAI-compatible `/chat/completions` route. If these values are absent, task tracking remains available and AI analysis is explicitly disabled.
+7. FreeLLMAPI itself must be deployed separately and have at least one working provider key/model configured. Do not treat the gateway catalog as proof that a model is free or currently reachable.
+8. Register Telegram webhook at `https://YOUR-WORKER.workers.dev/telegram/webhook`, passing the same webhook secret.
+9. Check `https://YOUR-WORKER.workers.dev/health` for liveness and `https://YOUR-WORKER.workers.dev/ready` for database/schema readiness.
 
 Secrets are never committed to GitHub. An optional secret-gated GitHub Actions deployment workflow is available at Actions -> Deploy EarnPilot to Cloudflare Workers. Before running it, add these repository Actions secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, OWNER_TELEGRAM_ID, TELEGRAM_WEBHOOK_URL. TELEGRAM_WEBHOOK_URL must be the full Worker URL ending in /telegram/webhook. The workflow validates secret formats and the D1 binding, applies the D1 schema, writes Worker secrets, deploys the Worker, checks `/health`, and verifies Telegram's `setWebhook` API response. Production deployments are serialized to prevent overlapping releases. It is manual-trigger only and will not deploy until the account secrets are configured.
 
