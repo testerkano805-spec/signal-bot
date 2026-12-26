@@ -22,7 +22,7 @@ class RestorePreparationTests(unittest.TestCase):
   b=self.base(); b["truncated_tables"]=["ledger"]; r,_=self.run_gen(b); self.assertNotEqual(r.returncode,0); self.assertIn("incomplete",r.stderr)
  def test_bad_foreign_key_rejected(self):
   b=self.base(); b["data"]["ledger"]=[{"task_id":404,"entry_type":"earning","amount":2,"currency":"RUB","status":"confirmed"}]
-  r,_=self.run_gen(b); self.assertNotEqual(r.returncode,0); self.assertIn("Foreign-key",r.stderr)
+  r,_=self.run_gen(b); self.assertNotEqual(r.returncode,0); self.assertIn("foreign key constraint",r.stderr.lower())
  def test_unknown_column_rejected(self):
   b=self.base(); b["data"]["users"]=[{"telegram_id":"1","password":"bad"}]
   r,_=self.run_gen(b); self.assertNotEqual(r.returncode,0); self.assertIn("invalid or unknown columns",r.stderr)
