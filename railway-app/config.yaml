@@ -1,0 +1,23 @@
+platforms:
+  prolific:
+    title: Prolific
+    url: https://www.prolific.com/participants
+    note: Public participant portal; actual studies are personalized and require contributor login.
+  usertesting:
+    title: UserTesting
+    url: https://www.usertesting.com/get-paid-to-test
+    note: Public contributor portal; tests and screeners require contributor login.
+  yandex_tasks:
+    title: Yandex Tasks
+    url: https://tasks.yandex.com/
+    note: Public task categories and free registration; live tasks depend on region and account.
+  mindrift:
+    title: Mindrift
+    url: https://mindrift.ai/apply
+    note: Public open-project listings; individual task access depends on contributor account and eligibility.
+filters:
+  reject_paid_applications: true
+  reject_deposits: true
+  reject_fake_reviews: true
+  reject_captcha_bypass: true
+  manual_approval_required: true
