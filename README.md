@@ -12,6 +12,7 @@ EarnPilot is a Telegram-based personal work and payout tracker for Yandex Tasks,
 - Tracks payout requests separately from money actually received.
 - Calculates estimated reward per minute for prioritization.
 - Provides owner-only Telegram commands and a Cloudflare D1 ledger.
+- Exposes `/health` for process liveness and `/ready` for D1 binding/schema readiness; deployment is rejected unless both checks pass.
 - Deduplicates Telegram webhook deliveries by `update_id`; old delivery IDs are cleaned up after 30 days.
 
 ## What it deliberately does not do
@@ -50,7 +51,7 @@ Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU,
 4. Deploy the Worker using Cloudflare Workers dashboard or Wrangler.
 5. Add Worker secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `OWNER_TELEGRAM_ID`.
 6. Register Telegram webhook at `https://YOUR-WORKER.workers.dev/telegram/webhook`, passing the same webhook secret.
-7. Check `https://YOUR-WORKER.workers.dev/health`.
+7. Check `https://YOUR-WORKER.workers.dev/health` for liveness and `https://YOUR-WORKER.workers.dev/ready` for database/schema readiness.
 
 Secrets are never committed to GitHub. An optional secret-gated GitHub Actions deployment workflow is available at Actions -> Deploy EarnPilot to Cloudflare Workers. Before running it, add these repository Actions secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, OWNER_TELEGRAM_ID, TELEGRAM_WEBHOOK_URL. TELEGRAM_WEBHOOK_URL must be the full Worker URL ending in /telegram/webhook. The workflow validates secret formats and the D1 binding, applies the D1 schema, writes Worker secrets, deploys the Worker, checks `/health`, and verifies Telegram's `setWebhook` API response. Production deployments are serialized to prevent overlapping releases. It is manual-trigger only and will not deploy until the account secrets are configured.
 
