@@ -1,0 +1,57 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  telegram_id TEXT PRIMARY KEY,
+  username TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  platform TEXT NOT NULL CHECK(platform IN ('yandex_tasks','unu','sproutgigs')),
+  title TEXT NOT NULL,
+  reward_amount REAL NOT NULL CHECK(reward_amount >= 0),
+  reward_currency TEXT NOT NULL DEFAULT 'RUB',
+  estimated_minutes INTEGER NOT NULL DEFAULT 5 CHECK(estimated_minutes > 0),
+  task_url TEXT,
+  status TEXT NOT NULL DEFAULT 'available'
+    CHECK(status IN ('available','in_progress','submitted','approved','rejected','cancelled')),
+  evidence_url TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id INTEGER REFERENCES tasks(id),
+  entry_type TEXT NOT NULL CHECK(entry_type IN ('earning','payout','adjustment')),
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending','confirmed','failed')),
+  reference TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS payouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  platform TEXT NOT NULL,
+  amount REAL NOT NULL CHECK(amount > 0),
+  currency TEXT NOT NULL,
+  method TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('requested','sent','received','failed')),
+  external_reference TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_ledger_status ON ledger(status);
+CREATE INDEX IF NOT EXISTS idx_payouts_status ON payouts(status);
