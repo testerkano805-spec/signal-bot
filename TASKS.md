@@ -39,7 +39,11 @@ Original `main` branch remains unchanged.
 - [x] Add regression coverage for payout transition idempotency and payout-only balance currencies.
 - [x] Execute generated recovery SQL in isolated SQLite tests, including SQL-injection-shaped text values, dependency ordering, row counts, FK checks and integrity checks.
 - [x] Harden payout input boundaries: reject control characters and oversized payout methods/references before database mutation; add webhook-level regression tests.
-- [ ] Review webhook delivery failure/retry behavior and add explicit command-level regression coverage.
+- [x] Make malformed JSON and invalid private-message update IDs permanent 400 responses; add regression tests.
+- [x] Verify D1 claim failures return 500 before command execution so Telegram retries safely.
+- [x] Verify Telegram reply failures retain the deduplication claim and retries cannot replay the command.
+- [x] Document webhook retry semantics and the safe manual recovery path.
+- [ ] Add command-level task lifecycle tests for /new, /starttask, /submit, /approve and /reject.
 - [x] Add owner-only Telegram dashboard with daily confirmed earnings, active tasks, pending reviews and pending payouts.
 - [x] Register the owner Telegram account on first authorized /start.
 - [x] Add configurable task filters and sort tasks by reward per minute.
