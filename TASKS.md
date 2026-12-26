@@ -9,6 +9,7 @@ Original `main` branch remains unchanged.
 - [x] Create pre-rewrite backup branch from original `main`.
 - [x] Create isolated `earnpilot` development branch.
 - [x] Replace project README and runtime entrypoint for EarnPilot.
+- [x] Remove old trading runtime, journal, Docker Compose and Python dependency files from EarnPilot branch; preserve them on backup branch.
 - [x] Add Cloudflare Worker Telegram webhook backend.
 - [x] Add D1 schema for users, tasks, earnings ledger and payouts.
 - [x] Add task lifecycle and payout reconciliation commands.
