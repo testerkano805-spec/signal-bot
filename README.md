@@ -12,6 +12,7 @@ EarnPilot is a Telegram-based personal work and payout tracker for Yandex Tasks,
 - Tracks payout requests separately from money actually received.
 - Calculates estimated reward per minute for prioritization.
 - Provides owner-only Telegram commands and a Cloudflare D1 ledger.
+- Deduplicates Telegram webhook deliveries by `update_id`; old delivery IDs are cleaned up after 30 days.
 
 ## What it deliberately does not do
 It does not log into task-platform accounts, scrape private account pages, auto-click tasks, write or publish reviews, submit proof, solve CAPTCHAs, or bypass platform restrictions. Yandex Tasks and SproutGigs restrict automated task execution; platform-specific rules take precedence. Human execution and submission remain with the account holder. Read-only automation may be added only through an official, permitted API. UNU's published API is for buyers managing their own campaigns; it does not expose the worker-side task search. SproutGigs' documented API exposes buyer-side jobs/tasks and public Gigs, not the freelancer job feed. Neither is currently a valid worker-task discovery connector.
