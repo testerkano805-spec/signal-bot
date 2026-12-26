@@ -5,6 +5,9 @@ from telegram import Update,InlineKeyboardButton,InlineKeyboardMarkup
 from telegram.ext import Application,CommandHandler,CallbackQueryHandler,ContextTypes
 import yaml
 logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
+# Suppress HTTP client request URLs: Telegram Bot API URLs contain the bot token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 log=logging.getLogger("earnpilot")
 ROOT=Path(__file__).resolve().parent.parent
 CFG=yaml.safe_load((ROOT/"config.yaml").read_text())
