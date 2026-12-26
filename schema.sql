@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id INTEGER REFERENCES tasks(id),
+  payout_id INTEGER REFERENCES payouts(id),
   entry_type TEXT NOT NULL CHECK(entry_type IN ('earning','payout','adjustment')),
   amount REAL NOT NULL,
   currency TEXT NOT NULL,
@@ -54,6 +55,8 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_payout ON ledger(payout_id) WHERE payout_id IS NOT NULL AND entry_type='payout';
 
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_ledger_status ON ledger(status);
