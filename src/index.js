@@ -438,18 +438,31 @@ export default {
     if (supplied !== env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "unauthorized" }, 401);
     let claimedUpdateId = null;
     try {
-      const update = await request.json();
-      // Telegram retries webhook deliveries. Claim each update_id once so commands
-      // that mutate D1 cannot be executed twice because of a network retry.
-      if (update.message && update.message.chat?.type === "private" && Number.isSafeInteger(update.update_id)) {
+      let update;
+      try {
+        update = await request.json();
+      } catch {
+        // Invalid JSON is a permanent client error, not a transient application
+        // failure. Do not ask Telegram to retry an unparseable payload.
+        return json({ ok: false, error: "invalid_json" }, 400);
+      }
+      if (!update || typeof update !== "object" || Array.isArray(update)) {
+        return json({ ok: false, error: "invalid_update" }, 400);
+      }
+      if (update.message?.chat?.type && update.message.chat.type !== "private") return json({ ok: true });
+      if (update.message && update.message.chat?.type === "private") {
+        if (!Number.isSafeInteger(update.update_id) || update.update_id < 0) {
+          return json({ ok: false, error: "invalid_update_id" }, 400);
+        }
+        // Claim before running a command. If a later Telegram send fails after a
+        // database mutation, keep the claim: a blind retry could repeat side effects.
         claimedUpdateId = update.update_id;
         await env.DB.prepare("DELETE FROM processed_updates WHERE received_at < datetime('now','-30 days')").run();
         const claim = await env.DB.prepare(
           "INSERT OR IGNORE INTO processed_updates(update_id) VALUES(?)"
         ).bind(claimedUpdateId).run();
-        if (!claim.meta.changes) return json({ ok: true, duplicate: true });
+        if (!claim?.meta?.changes) return json({ ok: true, duplicate: true });
       }
-      if (update.message?.chat?.type && update.message.chat.type !== "private") return json({ ok: true });
       if (update.message) await command(env, update.message);
       return json({ ok: true });
     } catch (error) {
