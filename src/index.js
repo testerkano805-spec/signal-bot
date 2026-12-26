@@ -222,6 +222,19 @@ async function command(env, message) {
     return;
   }
 
+  if (cmd === "/cancelpayout") {
+    const id = Number(rest[0]);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      await send(env, chatId, "Формат: <code>/cancelpayout ID</code>. Отменить можно только запрос, который ещё не отправлен.");
+      return;
+    }
+    const r = await env.DB.prepare("UPDATE payouts SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='requested'").bind(id).run();
+    await send(env, chatId, r.meta.changes
+      ? `Запрос выплаты #${id} отменён. Зарезервированная сумма снова доступна в учёте.`
+      : "Запрос не найден или уже отправлен. Отменять отправленную выплату этой командой нельзя.");
+    return;
+  }
+
   if (cmd === "/balance") {
     const { results } = await env.DB.prepare("SELECT currency,SUM(CASE WHEN entry_type='earning' AND status='confirmed' THEN amount WHEN entry_type='payout' AND status='confirmed' THEN -amount ELSE 0 END) AS total FROM ledger GROUP BY currency").all();
     const lines = (results || []).map(x => `${x.currency}: ${Number(x.total || 0).toFixed(2)}`);
