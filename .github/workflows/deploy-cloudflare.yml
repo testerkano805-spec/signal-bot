@@ -2,13 +2,6 @@ name: Deploy EarnPilot to Cloudflare Workers
 
 on:
   workflow_dispatch:
-  push:
-    branches: [earnpilot]
-    paths:
-      - "src/**"
-      - "schema.sql"
-      - "wrangler.toml"
-      - ".github/workflows/deploy-cloudflare.yml"
 
 jobs:
   deploy:
