@@ -67,6 +67,9 @@ Original `main` branch remains unchanged.
 - [x] Confirm CI passes for webhook idempotency changes (run 80, commit `2a619c8`).
 - [x] Keep deduplication claims after command errors to avoid replaying a D1 mutation when Telegram message delivery fails; owner can retry the command explicitly.
 
+- [x] Add `/cancelpayout ID` for safe cancellation of payout requests before funds are sent; sent payouts cannot be cancelled through this command.
+- [x] Verify that failed/cancelled payout requests release reserved balance without creating a payout debit (CI run 83 passed).
+
 ## Rules and acceptance criteria
 - Never automate posting ratings/reviews, solving paid tasks, task submission, CAPTCHA, account login, or bypass platform restrictions.
 - Never store platform passwords, OTPs, recovery codes, or payment secrets.
