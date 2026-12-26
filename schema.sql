@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS ledger (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_task_earning
+  ON ledger(task_id) WHERE task_id IS NOT NULL AND entry_type='earning';
+
 CREATE TABLE IF NOT EXISTS payouts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   platform TEXT NOT NULL,
