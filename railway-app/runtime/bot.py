@@ -78,6 +78,27 @@ async def paid(u,c):
  try:payout(u.effective_user.id,float(c.args[0]),c.args[1],c.args[2])
  except Exception:await u.message.reply_text("Не удалось записать выплату. Проверьте сумму и уникальный референс.");return
  await u.message.reply_text("Фактическая выплата записана.")
+async def analyze(u,c):
+ uid=u.effective_user.id
+ if len(c.args)!=1 or not c.args[0].isdigit():
+  await u.message.reply_text("Формат: /analyze ID");return
+ task_id=int(c.args[0])
+ with db() as con:
+  row=con.execute("SELECT id,platform,title,url FROM tasks WHERE id=? AND user_id=?",(task_id,uid)).fetchone()
+ if not row:
+  await u.message.reply_text("Задание не найдено или принадлежит другому пользователю.");return
+ provider="local_mock"
+ log.info("analyze_request user_id=%s task_id=%s provider=%s model=%s",uid,task_id,provider,"earnpilot-local-mock")
+ answer=(f"АНАЛИЗ #{row['id']} — локальный mock\n"
+         f"Площадка: {row['platform']}\n"
+         f"Источник: {row['title']}\n"
+         f"Ссылка: {row['url']}\n\n"
+         "Оценка: это публичная страница платформы, а не подтверждённое оплачиваемое задание. "
+         "Проверьте доступность заданий, требования, оплату и правила аккаунта на сайте. "
+         "Не вносите депозит и не оплачивайте отклики.\n"
+         "Провайдер: local_mock (FreeLLMAPI пока не подключён).")
+ log.info("analyze_response task_id=%s provider=%s chars=%s",task_id,provider,len(answer))
+ await u.message.reply_text(answer)
 async def payments(u,c):
  rows=payout_rows(u.effective_user.id)
  await u.message.reply_text("Фактические выплаты:\n"+"\n".join(f"• {r['amount']} {r['currency']} — {r['ref']}" for r in rows) if rows else "Фактических выплат пока нет.")
@@ -95,7 +116,7 @@ def main():
  token=os.getenv("TELEGRAM_BOT_TOKEN")
  if not token:log.error("TELEGRAM_BOT_TOKEN missing; polling disabled");return
  app=Application.builder().token(token).build()
- for name,fn in [("start",start),("tasks",tasks),("draft",make_draft),("paid",paid),("payments",payments)]:app.add_handler(CommandHandler(name,fn))
+ for name,fn in [("start",start),("tasks",tasks),("draft",make_draft),("paid",paid),("payments",payments),("analyze",analyze)]:app.add_handler(CommandHandler(name,fn))
  app.add_handler(CallbackQueryHandler(decision,pattern="^[ar]:"))
  log.info("Telegram polling starting")
  app.run_polling()
