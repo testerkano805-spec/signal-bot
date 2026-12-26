@@ -1,87 +1,50 @@
-# Telegram-бот сигналов: команда маленьких агентов
+# EarnPilot
 
-Бот НЕ торгует. Он только присылает сигналы в Телеграм.
+EarnPilot is a Telegram-based personal work and payout tracker for Yandex Tasks, UNU and SproutGigs. The original trading signal bot is preserved on a dedicated backup branch and is not part of this application.
 
-## Запуск
-1. @BotFather → /newbot → скопируй токен.
-2. `cp .env.example .env` и вставь `TELEGRAM_TOKEN`.
-3. `pip install -r requirements.txt`
-4. Проверка без интернета: `python main.py --demo --once`
-5. Боевой запуск: `python main.py`, затем напиши боту /start (он сам запомнит твой чат).
+## What this application does
+- Records task opportunities the owner finds on each platform.
+- Tracks available, in-progress, submitted, accepted and rejected states.
+- Records earnings only after the owner verifies the platform credited them.
+- Tracks payout requests separately from money actually received.
+- Calculates estimated reward per minute for prioritization.
+- Provides owner-only Telegram commands and a Cloudflare D1 ledger.
 
-Данные: публичный API Binance (ключи не нужны). Если Binance недоступен, поменяй `API_BASE` в .env.
+## What it deliberately does not do
+It does not log into task-platform accounts, scrape private account pages, auto-click tasks, write or publish reviews, submit proof, solve CAPTCHAs, or bypass platform restrictions. Yandex Tasks and SproutGigs restrict automated task execution; platform-specific rules take precedence. Human execution and submission remain with the account holder. Read-only automation may be added only through an official, permitted API.
 
-## Кто в команде
-| Агент | Что делает | Может наложить вето |
-|---|---|---|
-| Сканер | берёт топ-N ликвидных USDT-пар | |
-| Тренд, Импульс, Структура, Объём, Старший ТФ | голосуют за направление | нет |
-| Портфель | лимиты, кулдаун, дневной стоп −3R | да (критичный) |
-| Волатильность | мёртвый или бешеный рынок | да |
-| Фильтр BTC | не идти против BTC | да |
-| Риск и лот | стоп по ATR, лот, плечо, R:R с комиссиями | да (критичный) |
-| Новости | RSS 12 ч + Fear&Greed | да, на критичные новости |
-| Машина времени | бэктест на истории этой пары | да (критичный) |
-| **Главный агент** | запускает всех, мерит ошибки и время, отключает сломанных, пишет в Telegram | |
+## Telegram commands
+- `/start`, `/help`
+- `/platforms`
+- `/new platform | title | amount | currency | minutes | URL`
+- `/tasks`
+- `/starttask ID`
+- `/submit ID | evidence URL | note`
+- `/approve ID` — only after verifying acceptance and credit on the platform
+- `/reject ID`
+- `/balance`
+- `/payout platform | amount | currency | method`
+- `/sent ID`
+- `/received ID | transaction reference` — only after money actually arrives
+- `/stats`
 
-## Как принимается решение
-Единогласия нет. Аналитики голосуют весами: нужна сила консенсуса ≥ `ENTRY_THRESHOLD` и минимум 3 согласных.
-Дальше стражи идут каскадом (дешёвые → дорогие). Вето любого из них останавливает сделку.
-Если критичный агент сломан, сигналов нет (лучше молчать, чем рисковать вслепую).
-Итог: уверенность 0–100%, нужно ≥ `MIN_CONFIDENCE`.
+Platform names: `yandex_tasks`, `unu`, `sproutgigs` (aliases: Yandex Tasks, UNU, SproutGigs).
 
-## Команды в Telegram
-/status — кто как работает, ошибки, причины отказов · /agents · /signals · /stats · /scan · /pause · /resume
+## Cloudflare deployment
+1. Create a Cloudflare D1 database named `earnpilot`.
+2. Apply `schema.sql` in the D1 SQL console.
+3. Replace the placeholder `database_id` in `wrangler.toml`.
+4. Deploy the Worker using Cloudflare Workers dashboard or Wrangler.
+5. Add Worker secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `OWNER_TELEGRAM_ID`.
+6. Register Telegram webhook at `https://YOUR-WORKER.workers.dev/telegram/webhook`, passing the same webhook secret.
+7. Check `https://YOUR-WORKER.workers.dev/health`.
 
-## Важно знать
-- «Машина времени» считает по тем же последним 1000 барам, на которых строится сигнал (in-sample). Это фильтр, а не гарантия. Не доверяй ей слепо: сверяй с живой статистикой в /stats.
-- В демо-режиме данные случайные: цифры там ничего не значат.
-- Сначала наблюдай за сигналами неделю-две без денег.
-- Форекс и акции: добавь провайдер в `bot/data.py` с теми же методами `tickers/klines/load`.
+Secrets are never committed to GitHub. The Worker cannot be live until the Cloudflare account, D1 database and Telegram bot token are connected.
 
-## Управляемый депозит и цель
-Задай депозит и цель командами `/deposit 1000`, `/goal month 5` или `/goal day 0.3`. Смотреть состояние: `/account`.
-Сейчас это **бумажный режим**: бот ведёт виртуальный счёт по выданным сигналам и подтягивает результаты трекером.
+## Tests
+Node.js 22+: `npm test`.
 
-Как цель влияет на торговлю:
-- Цель достигнута, новых входов нет до следующего периода (прибыль фиксируется).
-- Риск на сделку **никогда не повышается**, чтобы догнать цель. После просадки 5% он вдвое меньше, после 10% вчетверо меньше.
-- Дневной лимит убытка (по умолчанию −2%): стоп до завтра.
-- Просадка от пика ≥ 15%: полная остановка, снять только вручную `/resume_account`.
-- Суммарный риск открытых сделок не больше 3% депозита.
-- Нет хороших сигналов: бот не торгует. Цель не достигается «любой ценой».
-- При постановке цели бот пересчитывает её в проценты за месяц и честно оценивает агрессивность.
-
-Реальные ордера на биржу пока НЕ отправляются. Это отдельный шаг (биржа, спот или фьючерсы, API-ключ только на торговлю и без права вывода).
-
-## Режимы: обычный и скальпинг
-`MODES=swing,scalp` в `.env`. Оба режима работают одновременно, делят один депозит и общий лимит риска.
-- **swing**: свечи 1h, старший ТФ 4h, топ-60 пар.
-- **scalp**: свечи 5m, старший ТФ 1h, топ-15 самых ликвидных пар, сканирование каждую минуту, цели короче.
-Скальпинг съедается комиссиями. На 5-минутках ход цены часто сопоставим с комиссией 0.2% за круг, поэтому бот сам отсекает
-такие пары проверкой R:R. Для скальпа нужны комиссии не выше ~0.05% за сторону.
-
-## Свечные паттерны и точка входа
-Агент «Свечи» знает: молот, падающая звезда, бычье/медвежье поглощение, утренняя/вечерняя звезда, три солдата/вороны.
-Агент «Точка входа» ищет цену лучше рыночной: откат к EMA20 или ретест пробитого уровня. Если нашёл, шлёт **лимитный ордер**;
-не исполнился за N свечей, сигнал отменяется. Стоп ставится за ближайший свинг (1–2.5 ATR).
-Бэктест «Машины времени» проверяет вход по рынку; лимитные входы он не моделирует (и это нормально: сам тест остаётся консервативным).
-
-## Хостинг 24/7
-См. раздел в конце ответа/архиве: `deploy/setup_server.sh` ставит Docker и запускает бота командой `docker compose up -d`.
-Данные (депозит, сигналы) лежат в `./data`, их нужно сохранять при переезде.
-Токен храни только в `.env` на сервере. Если токен засветился, в @BotFather: /revoke.
-
-## Render (бесплатный тариф)
-Бот сам отвечает на `/health` и пингует свой адрес каждые 9 минут, чтобы Render его не усыплял.
-Ограничение бесплатного тарифа: файлы стираются при перезапуске. Виртуальный депозит и история сигналов сбросятся к значениям из переменных окружения.
-Для живой торговли нужен платный план с постоянным диском.
-
-## Сигнал с картинкой, время сделки и дневник
-- Каждый сигнал приходит **картинкой**: свечи, EMA20, вход, стоп-лосс и тейк-профит с цветными зонами, подпись «СКАЛЬПИНГ» или «СИГНАЛ», BUY/SELL, цифры, лот, риск.
-- В подписи указана **ожидаемая длительность**. Она берётся из бэктеста «Машины времени»: медианное время сделок этой стратегии на этой паре и срок, за который закрывались 80% сделок.
-- Когда это время проходит, бот сам спрашивает кнопками: «В плюсе / В минусе / Не входил», затем можно прислать сумму числом. Ответы попадают в `/stats`.
-- **Дневник** (`journal/index.html`) — отдельный бесплатный статический сайт (Render Static Site). Ссылка в кнопках бота и в `/journal`.
-  Он открывается уже заполненным из сигнала (пара, сторона, вход, стоп, тейк). Туда добавляются результат, заметки и скриншоты.
-  Данные хранятся в браузере. Для переноса есть выгрузка и загрузка копии JSON.
-- Переменная `JOURNAL_URL` задаёт адрес дневника.
+## Backup and development
+- Original source backup: `backup/signal-bot-before-earnpilot-2026-12-26`
+- EarnPilot development branch: `earnpilot`
+- Progress checklist: `TASKS.md`
